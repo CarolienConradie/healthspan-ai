@@ -1,0 +1,13 @@
+{
+  "mean_age": 47.6,
+  "n_analytic_outcome": 42016,
+  "n_elevated": 3749,
+  "n_respondents": 48981,
+  "prevalence_ci": [
+    7.54,
+    8.21
+  ],
+  "prevalence_female_pct": 9.81,
+  "prevalence_male_pct": 5.83,
+  "weighted_prevalence_pct": 7.87
+}

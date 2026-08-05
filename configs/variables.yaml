@@ -1,0 +1,439 @@
+phq_items: [DPQ010, DPQ020, DPQ030, DPQ040, DPQ050, DPQ060, DPQ070, DPQ080, DPQ090]
+variables:
+- clean: cycle
+  domain: demographics
+  type: categorical
+  source: SDDSRVYR
+  description: NHANES data release cycle number
+  value_map: {4: 2005-2006, 5: 2007-2008, 6: 2009-2010, 7: 2011-2012, 8: 2013-2014,
+    9: 2015-2016, 10: 2017-2018, 66: 2017-2020}
+  component: demo
+- clean: sex
+  domain: demographics
+  type: categorical
+  source: RIAGENDR
+  description: Sex of participant
+  value_map: {1: Male, 2: Female}
+  component: demo
+- {clean: age_years, domain: demographics, type: continuous, source: RIDAGEYR, description: Age
+    in years at screening (top-coded at 80), component: demo}
+- clean: race_ethnicity
+  domain: demographics
+  type: categorical
+  source: RIDRETH1
+  description: Race and Hispanic origin (NHANES RIDRETH1, comparable 2005-2020)
+  value_map: {1: Mexican American, 2: Other Hispanic, 3: Non-Hispanic White, 4: Non-Hispanic
+      Black, 5: Other Race (incl. Multi-racial)}
+  component: demo
+- clean: education
+  domain: demographics
+  type: categorical
+  source: DMDEDUC2
+  description: Highest education level, adults 20+
+  value_map: {1: Less than 9th grade, 2: 9-11th grade, 3: High school graduate/GED,
+    4: Some college or AA degree, 5: College graduate or above}
+  component: demo
+- clean: marital_status
+  domain: demographics
+  type: categorical
+  source: DMDMARTL
+  description: 'Marital status, adults 20+ (2017-2020 not comparable: only a 3-category
+    disclosure recode DMDMARTZ was released)'
+  value_map: {1: Married, 2: Widowed, 3: Divorced, 4: Separated, 5: Never married,
+    6: Living with partner}
+  cycles: [2005-2006, 2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018]
+  component: demo
+- clean: marital_status_2021_2023
+  domain: demographics
+  type: categorical
+  source: DMDMARTZ
+  description: 'Marital status, adults 20+, 2021-2023 only. DMDMARTZ is a 3-category
+    disclosure recode of the original 6 categories (married/living with partner;
+    widowed/divorced/separated; never married) and is kept separate from marital_status
+    to avoid relabelling the finer 6-category coding.'
+  value_map: {1: "Married or living with partner", 2: "Widowed, divorced or separated",
+    3: "Never married"}
+  missing_codes: [77, 99]
+  cycles: [2021-2023]
+  component: demo
+- {clean: poverty_income_ratio, domain: demographics, type: continuous, source: INDFMPIR,
+  description: Ratio of family income to poverty guidelines (capped at 5.0), component: demo}
+- {clean: phq_score, domain: mental_wellbeing, type: continuous, description: 'PHQ-9
+    total score (sum of 9 items, 0-27), computed only for complete responses'}
+- clean: sleep_hours
+  domain: sleep
+  type: continuous
+  source: SLD010H
+  description: Usual hours of sleep per night, weekdays/workdays
+  by_cycle: {2015-2016: SLD012, 2017-2018: SLD012, 2017-2020: SLD012}
+  special_codes: {2: 2.0, 14: 14.0}
+  missing_codes: [77, 99]
+  component: slq
+- clean: sleep_hours_weekend
+  domain: sleep
+  type: continuous
+  description: Usual hours of sleep per night, weekends/non-workdays (2017-2018 only)
+  by_cycle: {2017-2018: SLD013}
+  cycles: [2017-2018]
+  special_codes: {2: 2.0, 14: 14.0}
+  missing_codes: [77, 99]
+  component: slq
+- clean: sleep_hours_2021_2023
+  domain: sleep
+  type: continuous
+  description: 'Usual hours of sleep per night on weekdays/workdays, 2021-2023 only.
+    SLD012 from the redesigned Sleep Disorders questionnaire (adapted from the Munich
+    ChronoType Questionnaire) is derived from usual bed/wake times and is a different
+    construct from sleep_hours (SLD010H); kept as a separate column rather than merged.'
+  source: SLD012
+  special_codes: {2: 2.0, 14: 14.0}
+  cycles: [2021-2023]
+  component: slq
+- clean: snoring_frequency
+  domain: sleep
+  type: categorical
+  source: SLQ030
+  description: How often snored in past 12 months
+  value_map: {0: Never, 1: Rarely (1-2 nights/week), 2: Occasionally (3-4 nights/week),
+    3: Frequently (5+ nights/week)}
+  cycles: [2007-2008, 2015-2016, 2017-2018]
+  component: slq
+- clean: snort_stop_breathing_frequency
+  domain: sleep
+  type: categorical
+  source: SLQ040
+  description: How often snorted, gasped or stopped breathing while asleep, past 12
+    months
+  value_map: {0: Never, 1: Rarely (1-2 nights/week), 2: Occasionally (3-4 nights/week),
+    3: Frequently (5+ nights/week)}
+  cycles: [2007-2008, 2015-2016, 2017-2018]
+  component: slq
+- clean: told_trouble_sleeping
+  domain: sleep
+  type: categorical
+  source: SLQ050
+  description: Ever told a doctor/health professional of trouble sleeping
+  value_map: {1: 'Yes', 2: 'No'}
+  component: slq
+- clean: daytime_sleepiness
+  domain: sleep
+  type: categorical
+  source: SLQ120
+  description: How often felt excessively sleepy during the day, past month
+  value_map: {0: Never, 1: Rarely (1x/month), 2: Sometimes (2-4x/month), 3: Often
+      (5-15x/month), 4: Almost always (16-30x/month)}
+  cycles: [2007-2008, 2015-2016, 2017-2018]
+  component: slq
+- clean: pa_vigorous_work
+  domain: physical_activity
+  type: binary
+  source: PAQ605
+  description: Work involves vigorous-intensity activity
+  value_map: {1: 1, 2: 0}
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_vigorous_work_days
+  domain: physical_activity
+  type: continuous
+  source: PAQ610
+  description: Days/week of vigorous work activity
+  missing_codes: [77, 99]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_vigorous_work_minutes
+  domain: physical_activity
+  type: continuous
+  source: PAD615
+  description: Minutes/day of vigorous work activity
+  missing_codes: [7777, 9999]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_moderate_work
+  domain: physical_activity
+  type: binary
+  source: PAQ620
+  description: Work involves moderate-intensity activity
+  value_map: {1: 1, 2: 0}
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_moderate_work_days
+  domain: physical_activity
+  type: continuous
+  source: PAQ625
+  description: Days/week of moderate work activity
+  missing_codes: [77, 99]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_moderate_work_minutes
+  domain: physical_activity
+  type: continuous
+  source: PAD630
+  description: Minutes/day of moderate work activity
+  missing_codes: [7777, 9999]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_walk_bicycle
+  domain: physical_activity
+  type: binary
+  source: PAQ635
+  description: Walks or bicycles for transport at least 10 min continuously
+  value_map: {1: 1, 2: 0}
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_walk_bicycle_days
+  domain: physical_activity
+  type: continuous
+  source: PAQ640
+  description: Days/week walking/bicycling for transport
+  missing_codes: [77, 99]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_walk_bicycle_minutes
+  domain: physical_activity
+  type: continuous
+  source: PAD645
+  description: Minutes/day walking/bicycling for transport
+  missing_codes: [7777, 9999]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_vigorous_recreation
+  domain: physical_activity
+  type: binary
+  source: PAQ650
+  description: Does vigorous-intensity recreational activity
+  value_map: {1: 1, 2: 0}
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_vigorous_recreation_days
+  domain: physical_activity
+  type: continuous
+  source: PAQ655
+  description: Days/week of vigorous recreational activity
+  missing_codes: [77, 99]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_vigorous_recreation_minutes
+  domain: physical_activity
+  type: continuous
+  source: PAD660
+  description: Minutes/day of vigorous recreational activity
+  missing_codes: [7777, 9999]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_moderate_recreation
+  domain: physical_activity
+  type: binary
+  source: PAQ665
+  description: Does moderate-intensity recreational activity
+  value_map: {1: 1, 2: 0}
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_moderate_recreation_days
+  domain: physical_activity
+  type: continuous
+  source: PAQ670
+  description: Days/week of moderate recreational activity
+  missing_codes: [77, 99]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: pa_moderate_recreation_minutes
+  domain: physical_activity
+  type: continuous
+  source: PAD675
+  description: Minutes/day of moderate recreational activity
+  missing_codes: [7777, 9999]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020]
+- clean: sedentary_minutes
+  domain: physical_activity
+  type: continuous
+  source: PAD680
+  description: Minutes/day usually spent sitting or reclining (excludes sleep)
+  missing_codes: [7777, 9999]
+  component: paq
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2017-2020, 2021-2023]
+- clean: smoking_status
+  domain: lifestyle
+  type: categorical
+  derive: smoking_status
+  description: Smoking status (never smokers mapped to Not at all)
+- clean: drinking_frequency
+  domain: lifestyle
+  type: categorical
+  derive: drinking_frequency
+  description: Harmonised ordinal frequency of drinking in past 12 months (0=never, 1=every day, 10=1-2 times/year). ALQ120Q/U for 2007-2016, ALQ121 for 2017-2020.
+- clean: drinks_per_day_when_drinking
+  domain: lifestyle
+  type: continuous
+  source: ALQ130
+  description: Average number of drinks consumed on days when drinking (past 12 months)
+  special_codes: {15: 15}
+  missing_codes: [777, 999]
+  component: alq
+- clean: diabetes_status
+  domain: physical_health
+  type: categorical
+  source: DIQ010
+  description: Doctor ever told respondent they have diabetes
+  value_map: {1: 'Yes', 2: 'No', 3: Borderline}
+  component: diq
+- {clean: bmi, domain: physical_health, type: continuous, source: BMXBMI, description: 'Body
+    mass index (kg/m2), measured at exam', component: bmx}
+- {clean: waist_circumference, domain: physical_health, type: continuous, source: BMXWAIST,
+  description: 'Waist circumference (cm), measured at exam', component: bmx}
+- {clean: systolic_bp, domain: physical_health, type: continuous, description: Mean
+    systolic blood pressure (mm Hg) across available readings (oscillometric BPXO
+    for 2021-2023), component: bpx, source: BPXSY1, aggregate: mean, cycles: [2005-2006,
+    2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2021-2023],
+  by_cycle: {2021-2023: BPXOSY1}, by_cycle_component: {2021-2023: bpxo}}
+- {clean: diastolic_bp, domain: physical_health, type: continuous, description: Mean
+    diastolic blood pressure (mm Hg) across available readings (oscillometric BPXO
+    for 2021-2023), component: bpx, source: BPXDI1, aggregate: mean, cycles: [2005-2006,
+    2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018, 2021-2023],
+  by_cycle: {2021-2023: BPXODI1}, by_cycle_component: {2021-2023: bpxo}}
+- clean: condition_asthma
+  domain: physical_health
+  type: binary
+  source: MCQ010
+  description: Ever told by doctor they have asthma
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_arthritis
+  domain: physical_health
+  type: binary
+  source: MCQ160A
+  description: Ever told by doctor they have arthritis
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_congestive_heart_failure
+  domain: physical_health
+  type: binary
+  source: MCQ160B
+  description: Ever told by doctor they have congestive heart failure
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_coronary_heart_disease
+  domain: physical_health
+  type: binary
+  source: MCQ160C
+  description: Ever told by doctor they have coronary heart disease
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_angina
+  domain: physical_health
+  type: binary
+  source: MCQ160D
+  description: Ever told by doctor they have angina
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_heart_attack
+  domain: physical_health
+  type: binary
+  source: MCQ160E
+  description: Ever told by doctor they had a heart attack
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_stroke
+  domain: physical_health
+  type: binary
+  source: MCQ160F
+  description: Ever told by doctor they had a stroke
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_emphysema
+  domain: physical_health
+  type: binary
+  source: MCQ160G
+  description: Ever told by doctor they have emphysema (not asked 2017-2020)
+  value_map: {1: 1, 2: 0}
+  cycles: [2005-2006, 2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018]
+  component: mcq
+- clean: condition_chronic_bronchitis
+  domain: physical_health
+  type: binary
+  source: MCQ160K
+  description: Ever told by doctor they have chronic bronchitis (not asked 2017-2020)
+  value_map: {1: 1, 2: 0}
+  cycles: [2005-2006, 2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018]
+  component: mcq
+- clean: condition_liver
+  domain: physical_health
+  type: binary
+  source: MCQ160L
+  description: Ever told by doctor they have a liver condition
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_thyroid
+  domain: physical_health
+  type: binary
+  source: MCQ160M
+  description: Ever told by doctor they have a thyroid problem
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- clean: condition_gout
+  domain: physical_health
+  type: binary
+  source: MCQ160N
+  description: Ever told by doctor they have gout (not asked 2005-2006 or 2017-2020)
+  value_map: {1: 1, 2: 0}
+  cycles: [2007-2008, 2009-2010, 2011-2012, 2013-2014, 2015-2016, 2017-2018]
+  component: mcq
+- clean: condition_cancer
+  domain: physical_health
+  type: binary
+  source: MCQ220
+  description: Ever told by doctor they have cancer or malignancy
+  value_map: {1: 1, 2: 0}
+  component: mcq
+- {clean: hba1c, domain: physical_health, type: continuous, source: LBXGH,
+  description: 'Glycohemoglobin (HbA1c, % of hemoglobin)', component: ghb,
+  missing_codes: [7, 9]}
+- clean: hdl_cholesterol
+  domain: physical_health
+  type: continuous
+  source: LBDHDD
+  description: HDL cholesterol (mg/dL), direct measurement
+  component: hdl
+  missing_codes: [7, 9]
+- clean: hs_crp
+  domain: physical_health
+  type: continuous
+  source: LBXCRP
+  description: C-reactive protein (mg/dL), high-sensitivity assay (CRP file,
+    released for 2005-2010)
+  component: crp
+  cycles: [2005-2006, 2007-2008, 2009-2010]
+  missing_codes: [7, 9]
+- clean: grip_force
+  domain: physical_health
+  type: continuous
+  derive: grip
+  component: mgx
+  description: Combined grip strength (kg), mean across hands
+  cycles: [2011-2012, 2013-2014]
+- clean: labor_force_status
+  domain: socioeconomic
+  type: categorical
+  source: OCD150
+  description: "Labor force status in the week before interview (adults 16+); refused/don't
+    know (7/9) recoded as missing. Note: OCQ has no employment-status question; OCD150
+    (\"Type of work done last week\") is the closest comparable item, asked in every
+    cycle including 2017-2020."
+  value_map: {1: Working at a job or business, 2: With a job or business but not at
+    work, 3: Looking for work, 4: Not working at a job or business}
+  component: ocq
+- clean: health_insurance
+  domain: socioeconomic
+  type: categorical
+  source: HIQ011
+  description: Covered by health insurance or other health care plan
+  value_map: {1: Covered, 2: Not covered}
+  missing_codes: [7, 9]
+  component: hiq
+- {clean: sample_weight, domain: survey_design, type: continuous, source: WTMEC2YR,
+  by_cycle: {2017-2020: WTMECPRP}, component: demo, description: NHANES MEC exam
+  sample weight (WTMEC2YR; WTMECPRP for the 2017-2020 pre-pandemic file)}
+- {clean: survey_psu, domain: survey_design, type: continuous, source: SDMVPSU, component: demo,
+  description: Masked variance pseudo-PSU}
+- {clean: survey_strata, domain: survey_design, type: continuous, source: SDMVSTRA,
+  component: demo, description: Masked variance pseudo-stratum}

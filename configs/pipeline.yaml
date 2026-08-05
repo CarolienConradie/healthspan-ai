@@ -1,0 +1,121 @@
+# HealthSpan AI — pipeline configuration
+# Central source of truth for cycles, files and endpoints.
+
+# NHANES cycles pooled into the analytical dataset (verified against CDC docs).
+# duration_years: 2.0 for full two-year cycles; the 2017-March 2020 pre-pandemic
+# file covers 3.2 years and uses WTMECPRP weights (NCHS Series 2 No. 190).
+#
+# The 2021-2023 cycle (August 2021-August 2023, suffix L) uses redesigned
+# sleep (Munich ChronoType) and physical-activity questionnaires, so it is
+# appended to the pooled dataset surface only and excluded from analytical work
+# (see dataset_only_cycles below).
+cycles:
+  - label: "2005-2006"
+    year: 2005
+    suffix: D
+  - label: "2007-2008"
+    year: 2007
+    suffix: E
+  - label: "2009-2010"
+    year: 2009
+    suffix: F
+  - label: "2011-2012"
+    year: 2011
+    suffix: G
+  - label: "2013-2014"
+    year: 2013
+    suffix: H
+  - label: "2015-2016"
+    year: 2015
+    suffix: I
+  - label: "2017-2018"
+    year: 2017
+    suffix: J
+  - label: "2017-2020"
+    year: 2017
+    suffix: K
+    duration: 3.2
+    # Pre-pandemic file: files are named P_<STEM>.XPT (no cycle suffix).
+    file_prefix: "P_"
+  - label: "2021-2023"
+    year: 2021
+    suffix: L
+
+# Cycles appended to the pooled dataset surface for exploration only. They do
+# not contribute to the pooled-weight denominator (which stays at 17.2 years for
+# 2005-2020) and are excluded from all analytical work (EDA, stats, ML) so that
+# published results remain exactly on 2005-2020. Their rows carry weights on the
+# same scale: duration / pooled_total_years.
+dataset_only_cycles:
+  - "2021-2023"
+
+# Data files downloaded per cycle (file stem, suffix appended -> DEMO_E etc.).
+# Components listed under component_cycles are only downloaded for those cycles;
+# all others are expected in every cycle.
+components:
+  demo: DEMO
+  dpq: DPQ
+  slq: SLQ
+  paq: PAQ
+  smq: SMQ
+  alq: ALQ
+  diq: DIQ
+  mcq: MCQ
+  bmx: BMX
+  bpx: BPX
+  bpxo: BPXO
+  biopro: BIOPRO
+  hdl: HDL
+  ghb: GHB
+  mgx: MGX
+  ocq: OCQ
+  hiq: HIQ
+  crp: CRP
+
+# Components restricted to specific cycles (publicly released files only).
+# Grip strength (MGX) was only collected in 2011-2012 and 2013-2014;
+# BPX (blood pressure) and CRP (hs-C-reactive protein) were not released for
+# the 2017-March 2020 pre-pandemic file (CRP only released 2005-2010);
+# the 2021-2023 cycle uses oscillometric BP (BPXO) instead of BPX.
+component_cycles:
+  mgx:
+    - "2011-2012"
+    - "2013-2014"
+  crp:
+    - "2005-2006"
+    - "2007-2008"
+    - "2009-2010"
+  bpx:
+    - "2005-2006"
+    - "2007-2008"
+    - "2009-2010"
+    - "2011-2012"
+    - "2013-2014"
+    - "2015-2016"
+    - "2017-2018"
+  bpxo:
+    - "2021-2023"
+
+# Verified download endpoint (returns HTTP 200 for .XPT, case-insensitive extension).
+base_url: "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/{year}/DataFiles/{file}.XPT"
+
+# Directory layout (relative to repo root unless overridden via env DATA_DIR).
+directories:
+  raw: "data/raw"
+  interim: "data/interim"
+  processed: "data/processed"
+  external: "data/external"
+  models: "models"
+
+# Pooled sampling weights per NHANES Analytic Guidelines: 2-year cycles use
+# WTMEC2YR scaled by duration/total_years; the 2017-March 2020 pre-pandemic file
+# uses WTMECPRP scaled by 3.2/total_years (NCHS Series 2 No. 190).
+# total_years counts only the analytic (non-dataset-only) cycles: 17.2 for
+# 2005-2020. Dataset-only cycles keep the same denominator for consistent units.
+pooled_weight_basis: "WTMEC2YR / total_years for 2-year cycles; WTMECPRP * 3.2 / total_years for 2017-2020; total_years = 17.2 (2005-2020 analytic cycles)"
+
+# Survey design variables carried through for weighted analysis.
+survey_design:
+  weight: WTMEC2YR
+  psu: SDMVPSU
+  strata: SDMVSTRA

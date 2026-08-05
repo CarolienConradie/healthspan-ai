@@ -1,0 +1,133 @@
+"""Run the EDA pass: write tables and figures to reports/.
+
+Usage: python -m src.analysis.run_eda
+Produces:
+  - reports/figures/*.png          chart set
+  - reports/eda/prevalence_table.csv   weighted elevated-symptom prevalence by
+                                       every grouping variable
+  - reports/eda/eda_summary.json       key headline numbers
+"""
+
+from __future__ import annotations
+
+import json
+
+import pandas as pd
+
+from src.analysis import charts
+from src.analysis.eda import (
+    OUTCOME,
+    add_bins,
+    complete_case_outcome,
+    missingness_by_cycle,
+    weighted_mean,
+    weighted_proportion,
+)
+from src.data.files import processed_dataset
+from src.utils.config import get_config
+from src.utils.logging import get_logger
+from src.utils.paths import figures_dir, reports_dir
+
+log = get_logger(__name__)
+
+GROUP_VARIABLES = [
+    "cycle",
+    "sex",
+    "age_group",
+    "race_ethnicity",
+    "education",
+    "marital_status",
+    "pir_bin",
+    "sleep_bin",
+    "snoring_frequency",
+    "snort_stop_breathing_frequency",
+    "told_trouble_sleeping",
+    "daytime_sleepiness",
+    "smoking_status",
+    "drinking_frequency",
+    "diabetes_status",
+    "bmi_bin",
+    "condition_count",
+]
+
+CONTINUOUS_BY_OUTCOME = [
+    "age_years",
+    "poverty_income_ratio",
+    "sleep_hours",
+    "sedentary_minutes",
+    "bmi",
+    "waist_circumference",
+    "systolic_bp",
+    "diastolic_bp",
+    "drinks_per_day_when_drinking",
+]
+
+
+def build_prevalence_table(df: pd.DataFrame) -> pd.DataFrame:
+    records = []
+    for col in GROUP_VARIABLES:
+        table = weighted_proportion(df, OUTCOME, col).reset_index()
+        table.insert(0, "grouping", col)
+        records.append(table)
+    return pd.concat(records, ignore_index=True)
+
+
+def build_continuous_table(df: pd.DataFrame) -> pd.DataFrame:
+    records = []
+    for col in CONTINUOUS_BY_OUTCOME:
+        by_group = df.groupby(OUTCOME).apply(
+            lambda g, c=col: weighted_mean(g, c).iloc[0], include_groups=False
+        )
+        by_group = by_group.reset_index()
+        by_group.insert(0, "variable", col)
+        records.append(by_group)
+    return pd.concat(records, ignore_index=True)
+
+
+def main() -> None:
+    cfg = get_config()
+    raw = pd.read_parquet(processed_dataset())
+    # Dataset-only cycles (2021-2023) are excluded from analytical work because
+    # their sleep/activity questionnaires were redesigned.
+    raw = raw[raw["cycle"].isin(cfg.analytic_cycle_labels())]
+    analytic = complete_case_outcome(raw)
+    binned = add_bins(analytic)
+    condition_cols = [c for c in binned.columns if c.startswith("condition_")]
+    binned["condition_count"] = binned[condition_cols].sum(axis=1)
+
+    outdir = reports_dir() / "eda"
+    outdir.mkdir(parents=True, exist_ok=True)
+
+    prevalences = build_prevalence_table(binned)
+    prevalences.to_csv(outdir / "prevalence_table.csv", index=False)
+
+    continuous = build_continuous_table(binned)
+    continuous.to_csv(outdir / "continuous_by_outcome.csv", index=False)
+
+    missingness_by_cycle(raw).to_csv(outdir / "missingness_by_cycle.csv")
+
+    written = charts.render_all(raw, figures_dir())
+    log.info("Rendered %s figures to %s", len(written), figures_dir())
+
+    overall = weighted_proportion(binned, OUTCOME).iloc[0]
+    by_sex = weighted_proportion(binned, OUTCOME, "sex")
+    summary = {
+        "n_respondents": int(len(raw)),
+        "n_analytic_outcome": int(len(binned)),
+        "n_elevated": int(binned[OUTCOME].sum()),
+        "weighted_prevalence_pct": round(float(overall["estimate"]), 2),
+        "prevalence_ci": [
+            round(float(overall["ci_low"]), 2),
+            round(float(overall["ci_high"]), 2),
+        ],
+        "prevalence_female_pct": round(float(by_sex.loc["Female", "estimate"]), 2),
+        "prevalence_male_pct": round(float(by_sex.loc["Male", "estimate"]), 2),
+        "mean_age": round(float(weighted_mean(binned, "age_years").iloc[0]["estimate"]), 1),
+    }
+    (outdir / "eda_summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True))
+    log.info("Wrote EDA tables and summary to %s", outdir)
+    log.info("Weighted PHQ-9 >=10 prevalence: %.1f%% (n=%s)", overall["estimate"], len(binned))
+
+
+if __name__ == "__main__":
+    main()

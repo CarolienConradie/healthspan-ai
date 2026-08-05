@@ -1,0 +1,252 @@
+import { useState, type FormEvent } from "react";
+import { Alert, Card } from "../components";
+import { api } from "../lib/api";
+import { CATEGORIES, CONDITIONS, type PredictResponse } from "../lib/types";
+
+const NUMERIC: { key: string; label: string; min: number; max: number; step: number }[] = [
+  { key: "age_years", label: "Age", min: 20, max: 80, step: 1 },
+  { key: "poverty_income_ratio", label: "Income-to-poverty ratio", min: 0, max: 5, step: 0.1 },
+  { key: "sleep_hours", label: "Sleep hours/night", min: 1, max: 12, step: 0.5 },
+  { key: "sedentary_minutes", label: "Sedentary minutes/day", min: 0, max: 1200, step: 30 },
+  { key: "bmi", label: "BMI", min: 10, max: 80, step: 0.5 },
+  { key: "waist_circumference", label: "Waist circumference (cm)", min: 40, max: 250, step: 1 },
+  { key: "systolic_bp", label: "Systolic BP (mmHg)", min: 60, max: 260, step: 1 },
+  { key: "diastolic_bp", label: "Diastolic BP (mmHg)", min: 30, max: 160, step: 1 },
+  { key: "drinking_frequency", label: "Drinking frequency (0-10)", min: 0, max: 10, step: 1 },
+  { key: "drinks_per_day_when_drinking", label: "Drinks per drinking day", min: 0, max: 30, step: 1 },
+];
+
+const DEFAULTS: Record<string, number | string> = {
+  age_years: 45,
+  sex: "Female",
+  race_ethnicity: "Non-Hispanic White",
+  education: "College graduate or above",
+  marital_status: "Married",
+  poverty_income_ratio: 4.0,
+  sleep_hours: 7.5,
+  told_trouble_sleeping: "No",
+  daytime_sleepiness: "Never",
+  snoring_frequency: "Never",
+  snort_stop_breathing_frequency: "Never",
+  sedentary_minutes: 240,
+  smoking_status: "Not at all",
+  drinking_frequency: 1,
+  drinks_per_day_when_drinking: 0,
+  diabetes_status: "No",
+  bmi: 24,
+  waist_circumference: 85,
+  systolic_bp: 120,
+  diastolic_bp: 80,
+};
+
+function featureLabel(name: string): string {
+  const clean = name.replace(/^(num|bin|cat)__/, "").replace(/_/g, " ");
+  return clean;
+}
+
+export default function Predict() {
+  const [form, setForm] = useState<Record<string, number | string>>({ ...DEFAULTS });
+  const [conditions, setConditions] = useState<string[]>([]);
+  const [paDays, setPaDays] = useState(3);
+  const [paMins, setPaMins] = useState(30);
+  const [result, setResult] = useState<PredictResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const setNum = (key: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [key]: Number(e.target.value) }));
+  const setCat = (key: string) => (e: React.ChangeEvent<HTMLSelectElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const profile = {
+        ...form,
+        conditions,
+        pa_vigorous_recreation_days: paDays,
+        pa_vigorous_recreation_minutes: paMins,
+        pa_moderate_recreation_days: 0,
+        pa_moderate_recreation_minutes: 0,
+        pa_walk_bicycle_days: 0,
+        pa_walk_bicycle_minutes: 0,
+        pa_vigorous_work_days: 0,
+        pa_vigorous_work_minutes: 0,
+        pa_moderate_work_days: 0,
+        pa_moderate_work_minutes: 0,
+      };
+      setResult(await api.predict(profile));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <Card title="Synthetic profile">
+        <form onSubmit={submit} className="space-y-3 text-sm">
+          <div className="grid grid-cols-2 gap-3">
+            {NUMERIC.map((n) => (
+              <label key={n.key} className="block">
+                <span className="text-slate-600">{n.label}</span>
+                <input
+                  type="number"
+                  className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5"
+                  min={n.min}
+                  max={n.max}
+                  step={n.step}
+                  value={form[n.key]}
+                  onChange={setNum(n.key)}
+                />
+              </label>
+            ))}
+          </div>
+          {(Object.keys(CATEGORIES) as (keyof typeof CATEGORIES)[]).map((key) => (
+            <label key={key} className="block">
+              <span className="text-slate-600">{key.replace(/_/g, " ")}</span>
+              <select
+                className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 bg-white"
+                value={String(form[key] ?? CATEGORIES[key][0])}
+                onChange={setCat(key)}
+              >
+                {CATEGORIES[key].map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-slate-600">Vigorous recreation (days/wk)</span>
+              <input
+                type="number"
+                min={0}
+                max={7}
+                className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5"
+                value={paDays}
+                onChange={(e) => setPaDays(Number(e.target.value))}
+              />
+            </label>
+            <label className="block">
+              <span className="text-slate-600">Minutes per session</span>
+              <input
+                type="number"
+                min={0}
+                max={600}
+                className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5"
+                value={paMins}
+                onChange={(e) => setPaMins(Number(e.target.value))}
+              />
+            </label>
+          </div>
+          <fieldset>
+            <legend className="text-slate-600 mb-1">Chronic conditions</legend>
+            <div className="grid grid-cols-2 gap-1 max-h-40 overflow-y-auto border border-slate-200 rounded p-2">
+              {CONDITIONS.map((c) => (
+                <label key={c} className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={conditions.includes(c)}
+                    onChange={(e) =>
+                      setConditions((prev) =>
+                        e.target.checked ? [...prev, c] : prev.filter((x) => x !== c)
+                      )
+                    }
+                  />
+                  <span>{c.replace(/_/g, " ")}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full bg-brand text-white rounded px-4 py-2 font-medium hover:bg-brand-dark disabled:opacity-50"
+          >
+            {busy ? "Estimating…" : "Estimate likelihood"}
+          </button>
+        </form>
+      </Card>
+
+      <div className="space-y-4">
+        <Card title="Result">
+          <p className="text-xs text-slate-500 mb-3">
+            Predictions use a separate model trained on the selected sex (women
+            and men are treated differently).
+          </p>
+          {error && <Alert kind="error">{error}</Alert>}
+          {result ? (
+            <>
+              <p className="text-sm text-slate-500">Estimated likelihood</p>
+              <p
+                className={`text-4xl font-bold ${
+                  result.probability >= 0.5 ? "text-red-600" : "text-brand"
+                }`}
+              >
+                {(result.probability * 100).toFixed(1)}%
+              </p>
+              <p className="text-sm text-slate-600 mt-1">
+                {result.predicted_elevated
+                  ? "Above the 50% threshold used by the model."
+                  : "Below the 50% threshold used by the model."}
+              </p>
+              <Alert kind="info">
+                <span className="font-medium">Disclaimer: </span>
+                {result.disclaimer}
+              </Alert>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">
+              Fill in the profile and estimate the likelihood to see an
+              explanation.
+            </p>
+          )}
+        </Card>
+
+        {result && (
+          <Card title="What drives this estimate?">
+            <p className="text-xs text-slate-500 mb-2">
+              Per-feature log-odds contributions from the logistic model. Positive
+              pushes the likelihood up; negative pushes it down.
+            </p>
+            <div className="space-y-2">
+              {result.explanation.slice(0, 12).map((item, i) => {
+                const mag = Math.abs(item.contribution);
+                const max = Math.max(
+                  0.3,
+                  ...result.explanation.map((x) => Math.abs(x.contribution))
+                );
+                const width = Math.min(100, (mag / max) * 100);
+                return (
+                  <div key={i}>
+                    <div className="flex justify-between text-xs text-slate-600">
+                      <span>{featureLabel(item.feature)}</span>
+                      <span className="font-mono">
+                        {item.contribution > 0 ? "+" : ""}
+                        {item.contribution.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-slate-100 rounded overflow-hidden">
+                      <div
+                        className={`h-full rounded ${
+                          item.contribution >= 0 ? "bg-red-400" : "bg-green-500"
+                        }`}
+                        style={{ width: `${width}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}

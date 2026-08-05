@@ -1,0 +1,155 @@
+"""Sex-stratified explorer data and sex-specific dataset stats.
+
+Women and men are analysed as separate populations, so the explorer and the
+home page surface prevalence and key associations broken down by sex. Data is
+computed from the processed parquet and cached; the cache key embeds the file
+modification times so a rebuild of the dataset or adjusted models is picked up
+on the next request without a process restart.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from src.analysis.eda import OUTCOME, add_bins, complete_case_outcome, weighted_proportion
+from src.analysis.run_eda import GROUP_VARIABLES
+from src.data.files import processed_dataset
+from src.utils.config import get_config
+from src.utils.paths import reports_dir
+
+SEXES = ("Female", "Male")
+
+# Adjusted-model terms to surface on the home page, per sex.
+_KEY_TERMS = [
+    ("C(told_trouble_sleeping)[T.Yes]", "Trouble sleeping (OR)"),
+    ("pa_any_active", "Physical activity (OR)"),
+    ("sleep_hours", "Sleep hours (OR / h)"),
+    ("condition_count", "Per extra condition (OR)"),
+    ("poverty_income_ratio", "Income-to-poverty ratio (OR)"),
+]
+
+
+def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
+    """Add derived bins/counts; null non-comparable columns on dataset-only rows.
+
+    The 2021-2023 cycle is a dataset-only surface. Its physical-activity and
+    sleep items were redesigned, and its conditions questionnaire omits several
+    MCQ160 items, so pa_any_active, condition_count and the PHQ-9 outcome are
+    set to NaN for those rows. They stay browseable in the dataset but never
+    enter a prevalence or association estimate, keeping the explorer consistent
+    with the analytic home page.
+    """
+    binned = add_bins(complete_case_outcome(raw))
+    condition_cols = [c for c in binned.columns if c.startswith("condition_")]
+    binned["condition_count"] = binned[condition_cols].sum(axis=1)
+    cfg = get_config()
+    non_analytic = ~binned["cycle"].isin(cfg.analytic_cycle_labels())
+    if non_analytic.any():
+        binned.loc[non_analytic, ["condition_count", "pa_any_active", OUTCOME]] = np.nan
+    return binned
+
+
+def _cache_key() -> tuple[int, ...]:
+    """Dataset + adjusted-model mtimes so rebuilt files refresh the cache."""
+    dataset = processed_dataset()
+    ts = int(dataset.stat().st_mtime_ns) if dataset.exists() else 0
+    adj = tuple(
+        int(p.stat().st_mtime_ns) if p.exists() else 0
+        for p in (reports_dir() / "eda" / f"adjusted_model_{sex.lower()}.csv" for sex in SEXES)
+    )
+    return (ts, *adj)
+
+
+@lru_cache(maxsize=1)
+def _pooled(version: int) -> pd.DataFrame:
+    return pd.read_parquet(processed_dataset())
+
+
+@lru_cache(maxsize=1)
+def _analytics(version: int) -> pd.DataFrame:
+    raw = _pooled(version)
+    raw = raw[raw["cycle"].isin(get_config().analytic_cycle_labels())]
+    return _prepare(raw)
+
+
+@lru_cache(maxsize=1)
+def _extended(version: int) -> pd.DataFrame:
+    return _prepare(_pooled(version))
+
+
+@lru_cache(maxsize=1)
+def _explorer_by_sex(version: int) -> list[dict]:
+    df = _extended(version)
+    records = []
+    for grouping in GROUP_VARIABLES:
+        subsets = [(None, df)]
+        subsets += [(sex, df[df["sex"] == sex]) for sex in SEXES]
+        for sex, sub in subsets:
+            tab = weighted_proportion(sub, OUTCOME, grouping).reset_index()
+            value_col = tab.columns[0]
+            tab = tab.rename(columns={value_col: "value"})
+            tab["grouping"] = grouping
+            tab["sex"] = sex or "All"
+            records.append(tab)
+    table = pd.concat(records, ignore_index=True)
+    table = table[table["value"].notna()]
+    return table.to_dict("records")
+
+
+def explorer_by_sex() -> list[dict]:
+    return _explorer_by_sex(_cache_key()[0])
+
+
+@lru_cache(maxsize=1)
+def _adjusted_by_sex(version: tuple) -> dict[str, dict]:
+    outdir = reports_dir() / "eda"
+    result: dict[str, dict] = {}
+    for sex in SEXES:
+        path = outdir / f"adjusted_model_{sex.lower()}.csv"
+        if not path.exists():
+            continue
+        tab = pd.read_csv(path).set_index("term")
+        result[sex] = {
+            label: {
+                "or": round(float(tab.loc[term, "or"]), 2),
+                "ci_low": round(float(tab.loc[term, "ci_low"]), 2),
+                "ci_high": round(float(tab.loc[term, "ci_high"]), 2),
+            }
+            for term, label in _KEY_TERMS
+            if term in tab.index
+        }
+    return result
+
+
+@lru_cache(maxsize=1)
+def _dataset_by_sex(version: tuple) -> dict:
+    df = _analytics(version[0])
+    overall = weighted_proportion(df, OUTCOME).iloc[0]
+    by_sex = weighted_proportion(df, OUTCOME, "sex")
+    prevalence = {
+        sex: {
+            "prevalence_pct": round(float(by_sex.loc[sex, "estimate"]), 2),
+            "ci_low": round(float(by_sex.loc[sex, "ci_low"]), 2),
+            "ci_high": round(float(by_sex.loc[sex, "ci_high"]), 2),
+            "n": int(by_sex.loc[sex, "n"]),
+            "n_positive": int(df.loc[df["sex"] == sex, OUTCOME].sum()),
+        }
+        for sex in SEXES
+    }
+    return {
+        "overall_prevalence_pct": round(float(overall["estimate"]), 2),
+        "sex": prevalence,
+        "associations": _adjusted_by_sex(version),
+        "sources": [
+            str(Path(__file__).resolve()),
+            str(processed_dataset()),
+        ],
+    }
+
+
+def dataset_by_sex() -> dict:
+    return _dataset_by_sex(_cache_key())

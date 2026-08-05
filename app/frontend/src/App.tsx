@@ -1,0 +1,109 @@
+import { NavLink, Route, Routes } from "react-router-dom";
+import Data from "./pages/Data";
+import Ethics from "./pages/Ethics";
+import Explorer from "./pages/Explorer";
+import Fairness from "./pages/Fairness";
+import Home from "./pages/Home";
+import Methodology from "./pages/Methodology";
+import Models from "./pages/Models";
+import Predict from "./pages/Predict";
+import Research from "./pages/Research";
+
+const LINKS = [
+  { to: "/", label: "Home" },
+  { to: "/explorer", label: "Explorer" },
+  { to: "/models", label: "Models" },
+  { to: "/fairness", label: "Fairness" },
+  { to: "/predict", label: "Predict" },
+  { to: "/research", label: "Research" },
+  { to: "/methodology", label: "Methodology" },
+  { to: "/ethics", label: "Ethics" },
+  { to: "/data", label: "Data" },
+];
+
+function Logo() {
+  return (
+    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-sm">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path
+          d="M12 21C8 17.5 4.5 14.5 4.5 10.75A4.75 4.75 0 0 1 12 7.3a4.75 4.75 0 0 1 7.5 3.45C19.5 14.5 16 17.5 12 21Z"
+          stroke="white"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <path d="M9.4 11.4 11 13l3.6-3.6" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-40 border-b border-ink-200/60 bg-white/80 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Logo />
+            <div>
+              <p className="text-base font-bold leading-tight tracking-tight text-ink-900">
+                HealthSpan <span className="text-brand-600">AI</span>
+              </p>
+              <p className="text-[11px] text-ink-400">
+                NHANES 2005&ndash;2023 &middot; research &amp; education
+              </p>
+            </div>
+          </div>
+          <span className="pill hidden ring-1 ring-inset ring-brand-200 bg-brand-50 text-brand-700 sm:inline-flex">
+            Explainable ML
+          </span>
+        </div>
+        <nav className="mx-auto w-full max-w-6xl overflow-x-auto px-4 pb-2 sm:px-6 nice-scroll">
+          <div className="flex gap-1">
+            {LINKS.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.to === "/"}
+                className={({ isActive }) =>
+                  `whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                    isActive
+                      ? "bg-brand-600 text-white shadow-sm"
+                      : "text-ink-500 hover:bg-ink-100 hover:text-ink-800"
+                  }`
+                }
+              >
+                {l.label}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
+      </header>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/explorer" element={<Explorer />} />
+          <Route path="/models" element={<Models />} />
+          <Route path="/fairness" element={<Fairness />} />
+          <Route path="/predict" element={<Predict />} />
+          <Route path="/research" element={<Research />} />
+          <Route path="/methodology" element={<Methodology />} />
+          <Route path="/ethics" element={<Ethics />} />
+          <Route path="/data" element={<Data />} />
+        </Routes>
+      </main>
+
+      <footer className="border-t border-ink-200/70 bg-white">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-ink-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>
+            Research and education only &middot; not medical advice. Data:
+            CDC/NCHS NHANES 2005&ndash;2023 (models trained on 2005&ndash;2020).
+          </p>
+          <p className="font-medium text-ink-500">
+            Sleep &middot; Activity &middot; Wellbeing
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}
