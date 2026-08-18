@@ -39,21 +39,27 @@ diagnosis.**
 
 | | |
 |---|---|
-| **Survey methodology** | Complex-design survey weights applied to both estimation *and* model fitting; weighted CV and weighted metrics throughout |
+| **Survey methodology** | Design-based variance (Taylor linearization on PSU/strata, design effect 2.6), weights applied to estimation *and* model fitting, weighted CV and metrics throughout |
 | **Data integrity** | Caught and documented an NHANES file-overlap trap that silently double-counts 5,569 respondents |
 | **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, and a temporal holdout against an unseen survey wave |
+| **Sensitivity analysis** | E-values quantifying how strong unmeasured confounding would need to be, and multiple imputation showing the results survive the dropped respondents |
 | **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
 | **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
 | **Fairness** | Subgroup performance across 34 strata, published rather than assumed, with harms documented |
 | **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, reproducible config-driven pipeline |
 
 <p align="center">
-  <img src="reports/figures/roc_curves.png" alt="ROC curves for the three models" width="49%">
-  <img src="reports/figures/calibration_curves.png" alt="Calibration curves" width="49%">
+  <img src="docs/images/findings.png" alt="Findings page: forest plot of adjusted odds ratios by sex, prevalence curves for sleep and income, and the threshold comparison" width="88%">
 </p>
 
 <p align="center">
-  <img src="reports/figures/shap_summary_lightgbm.png" alt="SHAP global feature importance" width="70%">
+  <img src="docs/images/models.png" alt="Models page: ROC-AUC with bootstrap intervals, DeLong comparisons, and sensitivity at the default versus tuned threshold" width="44%">
+  <img src="docs/images/predict.png" alt="Predict page: an explained individual prediction with SHAP contributions" width="44%">
+</p>
+
+<p align="center">
+  <em>Findings, model comparison and an explained prediction. Regenerate with
+  <code>npm run screenshots</code>.</em>
 </p>
 
 ## Try it locally
@@ -148,7 +154,8 @@ pip install -r requirements.txt
 ```bash
 healthspan-build          # download + validate + clean + merge all cycles
 healthspan-eda            # weighted EDA tables and charts
-healthspan-stats          # weighted prevalence, ORs, interactions
+healthspan-stats          # design-based prevalence, ORs, interactions, E-values
+healthspan-sensitivity    # multiple imputation vs complete case
 ```
 
 ### 3. Train and evaluate
@@ -207,7 +214,8 @@ NHANES download.
 
 - `src/data` — download, validate, clean, merge (raw → processed parquet).
 - `src/features` — no-leakage feature engineering (PA MET-minutes, conditions).
-- `src/analysis` — weighted EDA + statistics (prevalence, ORs, interactions).
+- `src/analysis` — EDA, design-based survey variance, statistics, E-values and
+  multiple imputation.
 - `src/models` — shared split, training, tuning, calibration, thresholds,
   uncertainty (bootstrap + DeLong), temporal validation, SHAP, fairness.
 - `app/backend` — FastAPI API (dataset, explorer, predict, explain, content).
@@ -236,8 +244,10 @@ models returns an actionable 503 rather than a stack trace.
 ## Limitations
 
 - Cross-sectional, self-reported NHANES data — associations, not causation.
-- Models are survey-weighted, but SEs remain weighted approximations rather than
-  fully PSU/strata-adjusted (no Taylor-series or replicate-weight variance).
+- Standard errors are design-based (Taylor linearization on the PSU/strata
+  design; regression errors clustered on the PSU). Replicate-weight variance is
+  not implemented, and the design effect of ~2.6 means naive intervals would be
+  about 26% too narrow.
 - PHQ-9 ≥ 10 indicates elevated symptoms, not a clinical diagnosis.
 - Class imbalance (8.9% positive) caps PR-AUC and PPV at any useful sensitivity.
 - Calibration is worse for low-income and less-educated subgroups — the groups

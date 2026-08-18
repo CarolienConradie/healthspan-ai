@@ -10,8 +10,8 @@ jobs:
     name: Backend (ruff + pytest + coverage)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
@@ -37,11 +37,11 @@ jobs:
             --cov=src --cov=app \
             --cov-report=term-missing \
             --cov-report=xml \
-            --cov-fail-under=38
+            --cov-fail-under=43
 
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: coverage-xml
           path: coverage.xml
@@ -53,29 +53,75 @@ jobs:
       run:
         working-directory: app/frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "20"
           cache: "npm"
           cache-dependency-path: app/frontend/package-lock.json
       - name: Install
         run: npm ci
+      - name: Unit tests
+        run: npm test
       - name: Build
         run: npm run build
 
   docker:
-    name: Docker image builds
+    name: Docker image builds and serves
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      # Artifacts are absent in CI, so this proves the image definition and the
-      # dependency set are valid — not that the served model loads.
+      - uses: actions/checkout@v5
+
+      # Artifacts are absent in CI, so the container starts without a model.
+      # That is precisely the case worth testing: the API must come up, answer
+      # its health check, and report honestly that it is not ready — rather
+      # than crash on import or serve a stack trace.
       - name: Create placeholder artifact dirs
         run: mkdir -p artifacts/models artifacts/explainability data/processed reports
+
       - name: Build image
         uses: docker/build-push-action@v6
         with:
           context: .
           push: false
+          load: true
           tags: healthspan-api:ci
+
+      - name: Start container
+        run: |
+          docker run -d --name healthspan -p 8000:8000 healthspan-api:ci
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/api/health >/dev/null; then
+              echo "container is serving"; exit 0
+            fi
+            sleep 2
+          done
+          echo "container did not become healthy"; docker logs healthspan; exit 1
+
+      - name: Health endpoint returns ok
+        run: |
+          curl -sf http://localhost:8000/api/health | tee /dev/stderr | grep -q '"status":"ok"'
+
+      - name: Readiness reports missing artifacts honestly
+        run: |
+          body=$(curl -sf http://localhost:8000/api/ready)
+          echo "$body"
+          echo "$body" | grep -q '"ready":false'
+          echo "$body" | grep -q 'model_female'
+
+      - name: Model routes degrade with 503, not 500
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/models/metrics)
+          echo "status $code"
+          test "$code" = "503"
+
+      - name: OpenAPI schema is served
+        run: curl -sf http://localhost:8000/openapi.json | grep -q '/api/predict'
+
+      - name: Container logs
+        if: always()
+        run: docker logs healthspan || true
+
+      - name: Stop container
+        if: always()
+        run: docker rm -f healthspan || true

@@ -1,5 +1,6 @@
 import { Card, State, useFetch } from "../components";
 import { api } from "../lib/api";
+import { axisCeiling, categoryPositions, linearScale, logScale } from "../lib/scales";
 import type { Effect, Findings, GroupPrevalence, ResearchFigure } from "../lib/types";
 
 // Colour encodes sex, consistently across every chart on this page. Direction
@@ -31,11 +32,8 @@ function ForestPlot({ effects }: { effects: Effect[] }) {
   const top = 40;
   const axisY = top + effects.length * rowHeight - 20;
 
-  const min = 0.3;
-  const max = 6.5;
-  const span = Math.log(max) - Math.log(min);
-  const x = (v: number) =>
-    labelWidth + ((Math.log(v) - Math.log(min)) / span) * (plotRight - labelWidth);
+  const domain: [number, number] = [0.3, 6.5];
+  const x = (v: number) => logScale(v, domain, [labelWidth, plotRight]);
 
   const ticks = [0.5, 1, 2, 4, 6];
 
@@ -131,10 +129,10 @@ function PrevalenceCurve({ data, label }: { data: GroupPrevalence[]; label: stri
   const topY = 30;
   const baseY = 250;
 
-  const peak = Math.max(...data.flatMap((d) => [d.female, d.male]));
-  const ceiling = Math.ceil(peak / 5) * 5;
-  const y = (v: number) => baseY - (v / ceiling) * (baseY - topY);
-  const x = (i: number) => left + (i * (right - left)) / (data.length - 1);
+  const ceiling = axisCeiling(Math.max(...data.flatMap((d) => [d.female, d.male])));
+  const y = (v: number) => linearScale(v, [0, ceiling], [baseY, topY]);
+  const positions = categoryPositions(data.length, [left, right]);
+  const x = (i: number) => positions[i];
 
   const path = (key: "female" | "male") =>
     data.map((d, i) => `${x(i)},${y(d[key])}`).join(" ");

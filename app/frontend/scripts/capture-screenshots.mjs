@@ -1,0 +1,43 @@
+/**
+ * Capture README screenshots from a running dev server.
+ *
+ *   npm run screenshots            # against http://localhost:5177
+ *   npm run screenshots -- <url>
+ *
+ * Requires the API and the frontend to be running (see the README). Writes PNGs
+ * to docs/images/, which the README links to. Kept as a script rather than a
+ * manual step so the screenshots can be refreshed when the UI changes instead
+ * of quietly going stale.
+ */
+import { mkdir } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const outDir = resolve(here, "../../../docs/images");
+const base = process.argv[2] ?? "http://localhost:5177";
+
+const targets = [
+  { path: "/research", file: "findings.png", height: 2400 },
+  { path: "/models", file: "models.png", height: 1900 },
+  { path: "/predict", file: "predict.png", height: 1400 },
+];
+
+await mkdir(outDir, { recursive: true });
+const browser = await chromium.launch();
+
+for (const { path, file, height } of targets) {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height },
+    deviceScaleFactor: 2,
+  });
+  await page.goto(`${base}${path}`, { waitUntil: "networkidle" });
+  // Data arrives asynchronously; give the charts a beat to draw.
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: resolve(outDir, file) });
+  console.log(`captured ${file}`);
+  await page.close();
+}
+
+await browser.close();

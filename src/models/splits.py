@@ -137,19 +137,30 @@ def load_analytic_frame() -> tuple[pd.DataFrame, pd.Series, pd.Series, pd.Series
     return X, y, complete["cycle"], weight
 
 
+VALID_STRATEGIES = ("random", "temporal")
+
+
 def make_split(strategy: str = "random") -> Split:
-    """Draw the canonical split. Deterministic for a given strategy."""
+    """Draw the canonical split. Deterministic for a given strategy.
+
+    The strategy is validated before the dataset is read: loading the analytic
+    frame is expensive, and failing afterwards on a typo wastes that work and
+    reports a confusing FileNotFoundError instead of the real mistake.
+    """
+    if strategy not in VALID_STRATEGIES:
+        raise ValueError(
+            f"Unknown split strategy: {strategy!r}. Expected one of {VALID_STRATEGIES}."
+        )
+
     X, y, cycle, weight = load_analytic_frame()
 
     if strategy == "random":
         train_idx, test_idx = train_test_split(
             X.index, test_size=TEST_SIZE, stratify=y, random_state=RANDOM_STATE
         )
-    elif strategy == "temporal":
+    else:
         held_out = cycle.isin(TEMPORAL_TEST_CYCLES)
         train_idx, test_idx = X.index[~held_out], X.index[held_out]
-    else:
-        raise ValueError(f"Unknown split strategy: {strategy!r}")
 
     return Split(
         X=X,
