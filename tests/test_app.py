@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.backend.main import app
+from tests.conftest import requires_artifacts, requires_dataset
 
 
 @pytest.fixture(scope="module")
@@ -43,6 +44,7 @@ def test_health(client):
     assert client.get("/api/health").json()["status"] == "ok"
 
 
+@requires_artifacts
 def test_dataset_summary(client):
     """Prevalence is plausible and its CI brackets the point estimate.
 
@@ -58,6 +60,7 @@ def test_dataset_summary(client):
     assert data["n_respondents"] > 30000
 
 
+@requires_artifacts
 def test_models_metrics(client):
     """Each model reports a bootstrap interval and a usable screening point."""
     data = client.get("/api/models/metrics").json()
@@ -74,12 +77,14 @@ def test_models_metrics(client):
     assert screening["threshold"] < 0.5
 
 
+@requires_dataset
 def test_explorer_records(client):
     records = client.get("/api/explorer").json()
     assert isinstance(records, list) and len(records) > 20
     assert any(r.get("grouping") == "sex" for r in records)
 
 
+@requires_dataset
 def test_explorer_is_sex_specific(client):
     records = client.get("/api/explorer").json()
     sexes = {r.get("sex") for r in records}
@@ -94,6 +99,7 @@ def test_explorer_is_sex_specific(client):
     assert by_age_female[0]["estimate"] != by_age_male[0]["estimate"]
 
 
+@requires_dataset
 def test_dataset_by_sex(client):
     data = client.get("/api/dataset/by_sex").json()
     female = data["sex"]["Female"]
@@ -114,6 +120,7 @@ def test_research_and_methodology(client):
     assert client.get("/api/ethics").status_code == 200
 
 
+@requires_artifacts
 def test_predict_valid_profile(client):
     resp = client.post("/api/predict", json=VALID_PROFILE)
     assert resp.status_code == 200
@@ -132,6 +139,7 @@ def test_predict_rejects_invalid_values(client):
     assert client.post("/api/predict", json=bad2).status_code == 422
 
 
+@requires_artifacts
 def test_predict_is_sex_specific(client):
     """Identical profiles must use separate models per sex (different results)."""
     female = client.post("/api/predict", json=VALID_PROFILE).json()
