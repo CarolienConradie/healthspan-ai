@@ -25,6 +25,7 @@ from src.analysis.eda import (
     weighted_mean,
     weighted_proportion,
 )
+from src.analysis.survey import taylor_proportion
 from src.data.files import processed_dataset
 from src.utils.config import get_config
 from src.utils.logging import get_logger
@@ -80,14 +81,40 @@ def main() -> None:
 
     overall = weighted_proportion(binned, OUTCOME).iloc[0]
     by_sex = weighted_proportion(binned, OUTCOME, "sex")
+
+    # Design-based interval via Taylor linearization on the PSU/strata design.
+    # The naive weighted interval treats the sample as if it were simple random,
+    # which ignores the clustering and reports an interval that is too narrow —
+    # about 26% too narrow here, at a design effect of ~2.6.
+    design = taylor_proportion(binned, OUTCOME)
+    design_by_sex = {
+        sex: taylor_proportion(binned[binned["sex"] == sex], OUTCOME)
+        for sex in ("Female", "Male")
+    }
+
     summary = {
         "n_respondents": int(len(raw)),
         "n_analytic_outcome": int(len(binned)),
         "n_elevated": int(binned[OUTCOME].sum()),
         "weighted_prevalence_pct": round(float(overall["estimate"]), 2),
         "prevalence_ci": [
+            round(float(design.ci_low), 2),
+            round(float(design.ci_high), 2),
+        ],
+        "prevalence_ci_naive": [
             round(float(overall["ci_low"]), 2),
             round(float(overall["ci_high"]), 2),
+        ],
+        "design_effect": round(float(design.design_effect), 2),
+        "design_se": round(float(design.se), 4),
+        "singleton_strata": int(design.singleton_strata),
+        "prevalence_ci_female": [
+            round(float(design_by_sex["Female"].ci_low), 2),
+            round(float(design_by_sex["Female"].ci_high), 2),
+        ],
+        "prevalence_ci_male": [
+            round(float(design_by_sex["Male"].ci_low), 2),
+            round(float(design_by_sex["Male"].ci_high), 2),
         ],
         "prevalence_female_pct": round(float(by_sex.loc["Female", "estimate"]), 2),
         "prevalence_male_pct": round(float(by_sex.loc["Male", "estimate"]), 2),

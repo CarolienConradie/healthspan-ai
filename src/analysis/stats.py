@@ -7,12 +7,15 @@ survey design (PSU/strata); this is documented as a limitation in the report.
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
 
 from src.analysis.eda import OUTCOME, WEIGHT
+from src.analysis.survey import cluster_ids, has_design_columns
 
 COMPLETE_PREDICTORS = [
     "age_years",
@@ -44,11 +47,22 @@ def _coerce_target(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def weighted_logit(df: pd.DataFrame, formula: str):
+def weighted_logit(df: pd.DataFrame, formula: str, design_based: bool = True):
     """Fit a weighted logistic regression from a statsmodels formula string.
 
     Uses GLM with a Binomial family so the pooled survey weights are applied as
     frequency weights (the discrete `Logit` estimator silently drops them).
+
+    With ``design_based`` (the default), standard errors are clustered on the
+    primary sampling unit. NHANES respondents within a PSU are more alike than
+    two respondents drawn at random, so each contributes less independent
+    information than a model-based standard error assumes; clustering on the
+    PSU is the standard first-order correction and is what ``svyglm`` does.
+    PSU codes repeat across strata, so they are combined with the stratum
+    before use — see ``src.analysis.survey.cluster_ids``.
+
+    Falls back to model-based errors when the design columns are absent, so a
+    synthetic frame without them still fits.
     """
     data = _coerce_target(df)
     model = smf.glm(
@@ -57,6 +71,22 @@ def weighted_logit(df: pd.DataFrame, formula: str):
         family=sm.families.Binomial(),
         freq_weights=data[WEIGHT],
     )
+    if design_based and has_design_columns(data):
+        groups = cluster_ids(data)
+        # The formula may drop rows with missing predictors; align the cluster
+        # labels to the rows the model actually kept.
+        kept = model.data.row_labels
+        groups = pd.Series(groups, index=data.index).loc[kept].to_numpy()
+        with warnings.catch_warnings():
+            # statsmodels warns that cov_type is "not fully supported with
+            # freq_weights". Checked against a hand-computed survey sandwich
+            # (bread * meat * bread with weighted score contributions summed
+            # within cluster): the standard errors agree to four significant
+            # figures, so the weights do reach the covariance calculation and
+            # the warning does not apply to this use. See
+            # tests/test_survey.py::test_cluster_matches_manual_sandwich.
+            warnings.filterwarnings("ignore", message="cov_type not fully supported")
+            return model.fit(disp=0, cov_type="cluster", cov_kwds={"groups": groups})
     return model.fit(disp=0)
 
 

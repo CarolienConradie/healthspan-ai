@@ -1,13 +1,28 @@
 {
+  "design_effect": 2.6,
+  "design_se": 0.2238,
   "mean_age": 47.6,
   "n_analytic_outcome": 37191,
   "n_elevated": 3312,
   "n_respondents": 43412,
   "prevalence_ci": [
+    7.34,
+    8.23
+  ],
+  "prevalence_ci_female": [
+    9.14,
+    10.42
+  ],
+  "prevalence_ci_male": [
+    5.22,
+    6.14
+  ],
+  "prevalence_ci_naive": [
     7.43,
     8.14
   ],
   "prevalence_female_pct": 9.78,
   "prevalence_male_pct": 5.68,
+  "singleton_strata": 0,
   "weighted_prevalence_pct": 7.78
 }
