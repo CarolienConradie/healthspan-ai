@@ -97,14 +97,21 @@ RESEARCH = {
         "and very long (>=9h) sleep carry a higher likelihood than the 7-8 hour "
         "trough - but it is one of several factors rather than the strongest."
     ),
+    # Narrative points only. Every numeric finding is computed from the
+    # analysis artifacts and served by /api/findings — hard-coded figures here
+    # drifted silently the last time the models were re-estimated.
     "key_findings": [
-        "Women 9.8% vs men 5.8% prevalence of elevated symptoms - women exceed men in every age, income, education and sleep group.",
-        "Trouble sleeping (doctor-told) is the strongest association in both sexes: adjusted OR 3.51 (women) vs 5.28 (men).",
-        "Sleep U-shape in both sexes: <6h 15.4% / 7.6%, 7-8h 6.6% / 4.3%, >=9h 15.3% / 11.5% (women / men).",
-        "Any physical activity is similarly protective in both sexes (adjusted OR 0.71 (women) vs 0.74 (men)).",
-        "Each additional chronic condition: adjusted OR 1.24 (women) / 1.31 (men).",
-        "Poverty income ratio (per unit): adjusted OR 0.85 (women) / 0.81 (men).",
-        "Interactions: sleep x sex (p=0.011) and sleep x PA (p=0.041) nominally significant; PA x sex not (p=0.100).",
+        "Women exceed men in every age, income, education and sleep group.",
+        "A doctor-told sleep complaint is the strongest adjusted association in "
+        "both sexes, and is notably stronger in men.",
+        "Sleep duration is U-shaped: both short and very long sleep carry higher "
+        "prevalence than the 7-8 hour trough.",
+        "The socioeconomic gradient (income and education) is steeper than any "
+        "behavioural factor measured.",
+        "Not currently smoking is the second-strongest adjusted association in "
+        "women, ahead of physical activity and sleep duration.",
+        "The sleep x sex interaction is significant, which is why women and men "
+        "are modelled as separate populations.",
     ],
     "limitations": [
         "Cross-sectional NHANES data: associations are not causal.",

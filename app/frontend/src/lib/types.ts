@@ -215,3 +215,54 @@ export interface Persona {
   summary: string;
   profile: Record<string, number | string | string[]>;
 }
+
+export interface EffectEstimate {
+  or: number;
+  lo: number;
+  hi: number;
+  p: number;
+}
+
+export interface Effect {
+  label: string;
+  direction: "risk" | "protective";
+  female: EffectEstimate;
+  male: EffectEstimate;
+}
+
+export interface GroupPrevalence {
+  group: string;
+  female: number;
+  male: number;
+}
+
+export interface FindingsModel {
+  name: string;
+  roc_auc: number;
+  lo: number;
+  hi: number;
+  pr_auc: number;
+  sensitivity_default: number;
+  sensitivity_tuned: number;
+  ppv_tuned: number;
+  threshold: number;
+}
+
+export interface Findings {
+  headline: {
+    n_respondents: number;
+    n_elevated: number;
+    weighted_prevalence: number;
+    prevalence_female: number;
+    prevalence_male: number;
+    cycles: string[];
+    years: number;
+  };
+  effects: Effect[];
+  sleep: GroupPrevalence[];
+  income: GroupPrevalence[];
+  models: FindingsModel[];
+  delong: Record<string, DelongResult>;
+  temporal: Record<string, { roc_auc: number; drop: number }>;
+  deployed: Record<string, { roc_auc: number; calibration: string }>;
+}

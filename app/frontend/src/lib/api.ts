@@ -4,6 +4,7 @@ import type {
   DatasetSummary,
   ExplorerRecord,
   FairnessRow,
+  Findings,
   ImportanceRow,
   ModelMetrics,
   Persona,
@@ -38,6 +39,7 @@ export const api = {
       return r.json() as Promise<PredictResponse>;
     }),
   personas: () => get<Persona[]>("/api/predict/personas"),
+  findings: () => get<Findings>("/api/findings"),
   research: () => get<ContentBlock>("/api/research"),
   methodology: () => get<ContentBlock>("/api/methodology"),
   ethics: () => get<ContentBlock>("/api/ethics"),

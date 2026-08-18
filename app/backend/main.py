@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from app.backend import content, explorer_data, inference
+from app.backend import content, explorer_data, findings, inference
 from app.backend.schemas import DEFAULTS, PredictResponse, ProfileInput
 from src.utils.paths import (
     explainability_dir,
@@ -185,6 +185,16 @@ def predict_defaults() -> dict:
 def predict_personas() -> list[dict]:
     """Synthetic example profiles for one-click demonstration."""
     return content.PERSONAS
+
+
+@app.get("/api/findings")
+def findings_data() -> dict:
+    """Narrative findings, computed from the analysis artifacts.
+
+    Kept separate from the static prose in /api/research so the figures on the
+    page can never drift from the model that produced them.
+    """
+    return findings.findings()
 
 
 @app.get("/api/research")
