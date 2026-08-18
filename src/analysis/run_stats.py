@@ -12,6 +12,7 @@ from __future__ import annotations
 import pandas as pd
 
 from src.analysis.eda import add_bins, complete_case_outcome
+from src.analysis.evalue import evalue_table
 from src.analysis.stats import adjusted_model, run_interactions, univariate_tables
 from src.data.files import processed_dataset
 from src.utils.config import get_config
@@ -84,12 +85,23 @@ def main() -> None:
     interactions.to_csv(outdir / "interactions.csv", index=False)
 
     sex_models = {}
+    evalues = []
     for sex in ["Female", "Male"]:
         result, tab = adjusted_model(df[df["sex"] == sex], include_sex=False)
-        tab.reset_index().rename(columns={"index": "term"}).to_csv(
-            outdir / f"adjusted_model_{sex.lower()}.csv", index=False
-        )
+        flat = tab.reset_index().rename(columns={"index": "term"})
+        flat.to_csv(outdir / f"adjusted_model_{sex.lower()}.csv", index=False)
         sex_models[sex] = {"n": int((df["sex"] == sex).sum()), "aic": float(result.aic)}
+
+        # How strong would unmeasured confounding have to be to explain each
+        # association away? Reported for every adjusted term so the fragile
+        # findings are as visible as the robust ones.
+        sex_evalues = evalue_table(flat)
+        sex_evalues.insert(0, "sex", sex)
+        evalues.append(sex_evalues)
+
+    pd.concat(evalues, ignore_index=True).to_csv(
+        outdir / "evalues_by_sex.csv", index=False
+    )
 
     pd.DataFrame.from_dict(sex_models, orient="index").to_csv(
         outdir / "adjusted_model_by_sex_summary.csv"

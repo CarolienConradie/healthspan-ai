@@ -1,0 +1,18 @@
+{
+  "n_complete_case": 32751,
+  "n_after_imputation": 37178,
+  "rows_recovered": 4427,
+  "n_imputations": 5,
+  "missingness_pct": {
+    "systolic_bp": 22.92,
+    "diastolic_bp": 22.92,
+    "sedentary_minutes": 11.87,
+    "pa_any_active": 11.52,
+    "sleep_hours": 0.06,
+    "bmi": 0.0
+  },
+  "largest_shift_term": "pa_any_active",
+  "largest_shift_pct": 3.471,
+  "max_fraction_missing_info": 0.17025253304888896,
+  "conclusion": "Complete-case and multiply-imputed estimates agree to within 3.5% on every term, so the reported associations are not an artefact of dropping respondents with an incomplete physical-activity block."
+}
