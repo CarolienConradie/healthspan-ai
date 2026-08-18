@@ -6,6 +6,7 @@ import type {
   FairnessRow,
   ImportanceRow,
   ModelMetrics,
+  Persona,
   PredictResponse,
   TrainSummary,
 } from "./types";
@@ -36,6 +37,7 @@ export const api = {
       if (!r.ok) throw new Error(`predict: ${r.status}`);
       return r.json() as Promise<PredictResponse>;
     }),
+  personas: () => get<Persona[]>("/api/predict/personas"),
   research: () => get<ContentBlock>("/api/research"),
   methodology: () => get<ContentBlock>("/api/methodology"),
   ethics: () => get<ContentBlock>("/api/ethics"),

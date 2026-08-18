@@ -15,10 +15,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.analysis.eda import OUTCOME, add_bins, complete_case_outcome, weighted_proportion
-from src.analysis.run_eda import GROUP_VARIABLES
+from src.analysis.eda import (
+    GROUP_VARIABLES,
+    OUTCOME,
+    add_bins,
+    complete_case_outcome,
+    weighted_proportion,
+)
 from src.data.files import processed_dataset
-from src.utils.config import get_config
+from src.utils.config import config_path, get_config
 from src.utils.paths import reports_dir
 
 SEXES = ("Female", "Male")
@@ -54,14 +59,19 @@ def _prepare(raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def _cache_key() -> tuple[int, ...]:
-    """Dataset + adjusted-model mtimes so rebuilt files refresh the cache."""
-    dataset = processed_dataset()
-    ts = int(dataset.stat().st_mtime_ns) if dataset.exists() else 0
-    adj = tuple(
-        int(p.stat().st_mtime_ns) if p.exists() else 0
-        for p in (reports_dir() / "eda" / f"adjusted_model_{sex.lower()}.csv" for sex in SEXES)
-    )
-    return (ts, *adj)
+    """Mtimes of every input that changes the cached results.
+
+    Includes the pipeline config, not just the data files. Which cycles count as
+    analytic is a config decision, so a config edit changes every derived number
+    while leaving the parquet untouched; keying only on the data would serve
+    stale results until the process restarted.
+    """
+    paths = [
+        processed_dataset(),
+        config_path(),
+        *(reports_dir() / "eda" / f"adjusted_model_{sex.lower()}.csv" for sex in SEXES),
+    ]
+    return tuple(int(p.stat().st_mtime_ns) if p.exists() else 0 for p in paths)
 
 
 @lru_cache(maxsize=1)

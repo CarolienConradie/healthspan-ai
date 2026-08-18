@@ -60,7 +60,7 @@ RESEARCH_FIGURES = [
         "file": "phq_prevalence_by_cycle.png",
         "title": "Prevalence by survey cycle, by sex",
         "caption": (
-            "Weighted prevalence across the analytic 2005-2020 cycles, separately for "
+            "Weighted prevalence across the analytic 2005 to March 2020 cycles, separately for "
             "women and men. Women's prevalence (6.5-11.5%) exceeds men's (4.3-6.8%) in "
             "every cycle, with no clear trend in either sex. The 2021-2023 cycle is "
             "shown in the Explorer as a reference-only surface."
@@ -89,10 +89,10 @@ RESEARCH_FIGURES = [
 
 RESEARCH = {
     "headline": (
-        "Across US adults (NHANES 2005-2020), 7.9% report elevated depressive "
-        "symptoms (PHQ-9 >= 10): 9.8% of women vs 5.8% of men. The strongest "
+        "Across US adults (NHANES 2005 to March 2020), 7.8% report elevated depressive "
+        "symptoms (PHQ-9 >= 10): 9.8% of women vs 5.7% of men. The strongest "
         "association in both sexes is being told by a doctor that you have trouble "
-        "sleeping (women OR 3.51, men OR 5.28), followed by income and the number "
+        "sleeping (women OR 3.44, men OR 5.18), followed by income and the number "
         "of chronic conditions. Sleep duration is also U-shaped - both short (<6h) "
         "and very long (>=9h) sleep carry a higher likelihood than the 7-8 hour "
         "trough - but it is one of several factors rather than the strongest."
@@ -117,12 +117,15 @@ RESEARCH = {
 
 METHODOLOGY = {
     "data": (
-        "Pooled NHANES 2005-2020 (8 cycles: D-K, including the 2017-March 2020 "
-        "pre-pandemic file), US adults 20+. 48,981 respondents; 42,016 with a "
-        "complete PHQ-9 score. The pooled file also carries the 2021-2023 cycle "
-        "as a dataset-only reference surface; its redesigned sleep and physical-"
-        "activity items are not comparable with earlier cycles, so it is excluded "
-        "from the models and all headline statistics."
+        "Pooled NHANES 2005 to March 2020 (7 analytic cycles: D-I plus the "
+        "2017-March 2020 pre-pandemic file), US adults 20+. 43,412 respondents; "
+        "37,191 with a complete PHQ-9 score. Two files are carried as "
+        "dataset-only reference surfaces and never enter an estimate: the "
+        "2017-2018 two-year file, because the pre-pandemic file already covers "
+        "that period and re-issues those respondents under new SEQNs (pooling "
+        "both would double-count them), and the 2021-2023 cycle, whose "
+        "redesigned sleep and physical-activity items are not comparable with "
+        "earlier cycles."
     ),
     "target": (
         "Elevated depressive symptoms = PHQ-9 total >= 10 (Kroenke et al. 2001), "
@@ -175,3 +178,78 @@ ETHICS = {
         "NHANES Analytic Guidelines for weighted, pooled estimates.",
     ],
 }
+
+
+# Illustrative profiles for the Predict page. These are *synthetic* population
+# archetypes assembled from NHANES marginal distributions, not real respondents
+# and not case studies. They exist so a visitor can see an explained prediction
+# in one click instead of filling in twenty fields, and they are chosen to span
+# the risk range the model actually produces.
+PERSONAS = [
+    {
+        "id": "rested",
+        "label": "Well-rested professional",
+        "summary": "45, sleeps 7-8h, active, no sleep complaint, comfortable income.",
+        "profile": {
+            "age_years": 45,
+            "sex": "Female",
+            "education": "College graduate or above",
+            "marital_status": "Married",
+            "poverty_income_ratio": 4.5,
+            "sleep_hours": 7.5,
+            "told_trouble_sleeping": "No",
+            "daytime_sleepiness": "Rarely (1x/month)",
+            "sedentary_minutes": 300,
+            "bmi": 24.0,
+            "waist_circumference": 82.0,
+            "systolic_bp": 115.0,
+            "diastolic_bp": 72.0,
+            "pa_moderate_recreation_days": 4,
+            "pa_moderate_recreation_minutes": 45,
+        },
+    },
+    {
+        "id": "short_sleeper",
+        "label": "Short sleeper under strain",
+        "summary": "38, sleeps under 6h, diagnosed sleep trouble, sedentary, low income.",
+        "profile": {
+            "age_years": 38,
+            "sex": "Female",
+            "education": "High school graduate/GED",
+            "marital_status": "Divorced",
+            "poverty_income_ratio": 0.8,
+            "sleep_hours": 5.0,
+            "told_trouble_sleeping": "Yes",
+            "daytime_sleepiness": "Often (5-15x/month)",
+            "sedentary_minutes": 660,
+            "bmi": 32.5,
+            "waist_circumference": 105.0,
+            "systolic_bp": 128.0,
+            "diastolic_bp": 84.0,
+            "conditions": ["asthma", "arthritis"],
+        },
+    },
+    {
+        "id": "older_active",
+        "label": "Older active retiree",
+        "summary": "68, sleeps 8h, walks daily, several chronic conditions, mid income.",
+        "profile": {
+            "age_years": 68,
+            "sex": "Male",
+            "education": "Some college or AA degree",
+            "marital_status": "Married",
+            "poverty_income_ratio": 2.6,
+            "sleep_hours": 8.0,
+            "told_trouble_sleeping": "No",
+            "daytime_sleepiness": "Sometimes (2-4x/month)",
+            "sedentary_minutes": 420,
+            "bmi": 27.5,
+            "waist_circumference": 99.0,
+            "systolic_bp": 134.0,
+            "diastolic_bp": 76.0,
+            "conditions": ["arthritis", "coronary_heart_disease"],
+            "pa_walk_bicycle_days": 6,
+            "pa_walk_bicycle_minutes": 40,
+        },
+    },
+]

@@ -66,6 +66,36 @@ def models_dir() -> Path:
     return path
 
 
+def artifacts_dir() -> Path:
+    """Root for trained models and explainability outputs.
+
+    Honours ARTIFACTS_DIR so a deployment can mount them somewhere other than
+    the repo (see .env.example); falls back to the repo-relative default.
+    """
+    override = os.getenv("ARTIFACTS_DIR")
+    path = Path(override) if override else REPO_ROOT / "artifacts"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def model_artifacts_dir() -> Path:
+    path = artifacts_dir() / "models"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def explainability_dir() -> Path:
+    path = artifacts_dir() / "explainability"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def model_cards_dir() -> Path:
+    path = reports_dir() / "model_cards"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def reports_dir() -> Path:
     path = REPO_ROOT / "reports"
     path.mkdir(parents=True, exist_ok=True)

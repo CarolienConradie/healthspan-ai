@@ -31,21 +31,65 @@ export interface DatasetBySex {
 
 export type ExplorerRecord = Record<string, string | number | null>;
 
-export interface ModelMetrics {
-  roc_auc: number;
-  pr_auc: number;
-  precision: number;
-  recall: number;
+/** A point estimate with its 95% percentile-bootstrap interval. */
+export interface Interval {
+  point: number;
+  lo: number;
+  hi: number;
+  n_boot?: number;
+}
+
+/** Confusion-matrix-derived metrics at one decision threshold. */
+export interface OperatingPoint {
+  threshold: number;
+  sensitivity: number;
+  specificity: number;
+  ppv: number;
+  npv: number;
   f1: number;
-  accuracy: number;
   balanced_accuracy: number;
-  brier: number;
+  flagged_rate: number;
+  tp: number;
+  fp: number;
+  tn: number;
+  fn: number;
+}
+
+export interface ModelMetrics {
+  roc_auc: Interval;
+  pr_auc: Interval;
+  brier: Interval;
+  operating_points: Record<string, OperatingPoint>;
+  thresholds_selected_on_train: Record<string, number>;
+}
+
+/** DeLong test for two correlated ROC curves on the same held-out rows. */
+export interface DelongResult {
+  auc_a: number;
+  auc_b: number;
+  difference: number;
+  se: number;
+  z: number;
+  p_value: number;
+}
+
+export interface MetricsResponse {
+  [model: string]: ModelMetrics | Record<string, DelongResult> | Record<string, number>;
 }
 
 export interface TrainSummary {
   train_rows: number;
   test_rows: number;
   features: number;
+}
+
+export interface SplitSummary {
+  strategy: string;
+  train_rows: number;
+  test_rows: number;
+  features: number;
+  train_positive_rate: number;
+  test_positive_rate: number;
 }
 
 export interface FairnessRow {
@@ -164,3 +208,10 @@ export const CONDITIONS = [
   "gout",
   "cancer",
 ] as const;
+
+export interface Persona {
+  id: string;
+  label: string;
+  summary: string;
+  profile: Record<string, number | string | string[]>;
+}

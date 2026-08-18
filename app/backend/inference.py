@@ -20,8 +20,9 @@ import shap
 
 from app.backend.schemas import CONDITIONS, ProfileInput
 from src.features.build_features import build_features
+from src.utils.paths import model_artifacts_dir
 
-ARTIFACT_DIR = Path("artifacts/models")
+ARTIFACT_DIR = model_artifacts_dir()
 DISCLAIMER = (
     "Research/education only. This is an estimated likelihood of elevated "
     "depressive symptoms from population-level survey data, not a diagnosis or "
@@ -116,18 +117,27 @@ def predict(p: ProfileInput) -> float:
     return float(load_pipeline(_sex(p), _model_key()).predict_proba(frame)[0, 1])
 
 
-def explain(p: ProfileInput) -> list[dict]:
-    sex = _sex(p)
-    pipe = _load_raw_logistic(sex, _model_key())
+@lru_cache(maxsize=2)
+def _load_explainer(sex: str, version: tuple):
+    """Build the SHAP explainer once per sex.
+
+    The background set is the sex-specific test split, so constructing the
+    explainer means reading a parquet and running the full preprocessor over
+    several thousand rows. That is identical for every request, so it is built
+    once and cached alongside the feature names. The cache key carries the same
+    artifact mtimes as the model caches, so retraining still invalidates it.
+    """
+    pipe = _load_raw_logistic(sex, version)
     pre = pipe.named_steps["pre"]
-    clf = pipe.named_steps["clf"]
-    frame = profile_to_frame(p)
     background = pd.read_parquet(ARTIFACT_DIR / f"X_test_{sex}.parquet")
-    bg_pre = pre.transform(background)
-    X_pre = pre.transform(frame)
-    explainer = shap.LinearExplainer(clf, bg_pre)
-    values = explainer.shap_values(X_pre)[0]
-    names = pre.get_feature_names_out()
+    explainer = shap.LinearExplainer(pipe.named_steps["clf"], pre.transform(background))
+    return explainer, pre, pre.get_feature_names_out()
+
+
+def explain(p: ProfileInput) -> list[dict]:
+    explainer, pre, names = _load_explainer(_sex(p), _model_key())
+    frame = profile_to_frame(p)
+    values = explainer.shap_values(pre.transform(frame))[0]
     order = np.argsort(-np.abs(values))
     return [
         {

@@ -17,6 +17,42 @@ WEIGHT = "sample_weight"
 _Z = 1.96  # 95% CI multiplier
 
 
+# Grouping variables for the weighted prevalence tables. Defined here rather
+# than in run_eda so that consumers which only need the column list (the API
+# explorer) do not import the plotting stack.
+GROUP_VARIABLES = [
+    "cycle",
+    "sex",
+    "age_group",
+    "race_ethnicity",
+    "education",
+    "marital_status",
+    "pir_bin",
+    "sleep_bin",
+    "snoring_frequency",
+    "snort_stop_breathing_frequency",
+    "told_trouble_sleeping",
+    "daytime_sleepiness",
+    "smoking_status",
+    "drinking_frequency",
+    "diabetes_status",
+    "bmi_bin",
+    "condition_count",
+]
+
+CONTINUOUS_BY_OUTCOME = [
+    "age_years",
+    "poverty_income_ratio",
+    "sleep_hours",
+    "sedentary_minutes",
+    "bmi",
+    "waist_circumference",
+    "systolic_bp",
+    "diastolic_bp",
+    "drinks_per_day_when_drinking",
+]
+
+
 def _valid(df: pd.DataFrame, value_col: str, group_col: str | None) -> pd.DataFrame:
     data = df[df[value_col].notna() & df[WEIGHT].notna() & df[WEIGHT].gt(0)]
     if group_col is not None:

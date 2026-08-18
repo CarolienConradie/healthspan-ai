@@ -46,12 +46,35 @@ dev = [
     "pytest-cov>=4.1",
     "ruff>=0.4",
     "httpx>=0.27",
+    "optuna>=4.0",
+    "mlflow>=3.0",
+]
+# Hyperparameter search and experiment tracking. Optional: train.py falls back
+# to the documented baseline parameters when tuned_params.json is absent.
+tuning = [
+    "optuna>=4.0",
+    "mlflow>=3.0",
+]
+# Executing the analysis notebook.
+notebooks = [
+    "jupyter>=1.0",
+    "nbformat>=5.10",
+    "nbconvert>=7.16",
 ]
 
 [project.scripts]
 healthspan-download = "src.data.download:main"
 healthspan-build = "src.data.build_dataset:main"
-healthspan-eda = "src.analysis.eda:main"
+healthspan-eda = "src.analysis.run_eda:main"
+healthspan-stats = "src.analysis.run_stats:main"
+healthspan-train = "src.models.train:main"
+healthspan-evaluate = "src.models.evaluate:main"
+healthspan-calibrate = "src.models.calibrate:main"
+healthspan-sex-models = "src.models.sex_models:main"
+healthspan-explain = "src.models.explain:main"
+healthspan-fairness = "src.models.fairness:main"
+healthspan-temporal = "src.models.temporal:main"
+healthspan-model-card = "src.models.model_card:main"
 
 [tool.setuptools.packages.find]
 include = ["src*"]

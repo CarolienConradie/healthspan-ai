@@ -7,7 +7,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (ruff + pytest)
+    name: Backend (ruff + pytest + coverage)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,17 +15,35 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest ruff
+          pip install -e ".[dev]"
+
       - name: Lint
         run: ruff check src/ app/ tests/
-      - name: Test
+
+      # The NHANES data and trained artifacts are not committed (hundreds of MB),
+      # so the suite runs against synthetic fixtures. tests/test_pipeline_smoke.py
+      # exercises the real train -> threshold -> evaluate path on generated data,
+      # so a green build means the modelling code works, not just that it imports.
+      - name: Test with coverage
         run: |
           mkdir -p artifacts/models artifacts/explainability
-          pytest tests -q -p no:warnings
+          pytest tests -q -p no:warnings \
+            --cov=src --cov=app \
+            --cov-report=term-missing \
+            --cov-report=xml \
+            --cov-fail-under=44
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
 
   frontend:
     name: Frontend (tsc + vite build)
@@ -44,3 +62,19 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Artifacts are absent in CI, so this proves the image definition and the
+      # dependency set are valid — not that the served model loads.
+      - name: Create placeholder artifact dirs
+        run: mkdir -p artifacts/models artifacts/explainability data/processed reports
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: healthspan-api:ci

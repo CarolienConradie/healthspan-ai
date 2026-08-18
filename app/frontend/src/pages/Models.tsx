@@ -1,87 +1,361 @@
 import { Card, State, useFetch } from "../components";
 import { api } from "../lib/api";
-import type { ModelMetrics } from "../lib/types";
+import type { DelongResult, ModelMetrics, OperatingPoint } from "../lib/types";
 
-const METRICS: { key: keyof ModelMetrics; label: string }[] = [
-  { key: "roc_auc", label: "ROC-AUC" },
-  { key: "pr_auc", label: "PR-AUC" },
-  { key: "precision", label: "Precision" },
-  { key: "recall", label: "Recall" },
-  { key: "f1", label: "F1" },
-  { key: "accuracy", label: "Accuracy" },
-  { key: "balanced_accuracy", label: "Balanced accuracy" },
-  { key: "brier", label: "Brier" },
-];
+const LABELS: Record<string, string> = {
+  logistic: "Logistic regression",
+  random_forest: "Random forest",
+  lightgbm: "LightGBM",
+};
+
+const ACCENT = "#0ea5e9";
+const MUTED = "#cbd5e1";
+
+function isModel(key: string): boolean {
+  return !key.startsWith("_");
+}
+
+function pct(value: number): string {
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+interface IntervalDatum {
+  name: string;
+  point: number;
+  lo: number;
+  hi: number;
+}
+
+/**
+ * Point-and-interval (forest) plot, drawn directly as SVG.
+ *
+ * Recharts' ErrorBar misplaces the whiskers under a vertical-layout scatter,
+ * and this is the one chart where the whiskers carry the message — the whole
+ * claim is that the intervals overlap. Hand-drawing it keeps the geometry
+ * exact and costs less than working around the library.
+ */
+function IntervalPlot({ data, domain }: { data: IntervalDatum[]; domain: [number, number] }) {
+  const width = 720;
+  const rowHeight = 46;
+  const labelWidth = 150;
+  const padRight = 24;
+  const axisHeight = 30;
+  const height = data.length * rowHeight + axisHeight;
+  const plotWidth = width - labelWidth - padRight;
+
+  const [min, max] = domain;
+  const x = (value: number) => labelWidth + ((value - min) / (max - min)) * plotWidth;
+
+  const ticks = Array.from({ length: 5 }, (_, i) => min + ((max - min) * i) / 4);
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      width="100%"
+      role="img"
+      aria-label="ROC-AUC by model with 95% bootstrap confidence intervals"
+    >
+      {ticks.map((t) => (
+        <g key={t}>
+          <line
+            x1={x(t)}
+            x2={x(t)}
+            y1={8}
+            y2={data.length * rowHeight}
+            stroke="#e2e8f0"
+            strokeDasharray="3 3"
+          />
+          <text
+            x={x(t)}
+            y={data.length * rowHeight + 20}
+            textAnchor="middle"
+            fontSize={12}
+            fill="#64748b"
+          >
+            {t.toFixed(3)}
+          </text>
+        </g>
+      ))}
+
+      {data.map((d, i) => {
+        const y = i * rowHeight + rowHeight / 2;
+        return (
+          <g key={d.name}>
+            <text x={labelWidth - 12} y={y + 4} textAnchor="end" fontSize={12} fill="#334155">
+              {d.name}
+            </text>
+            <line x1={x(d.lo)} x2={x(d.hi)} y1={y} y2={y} stroke="#334155" strokeWidth={1.5} />
+            <line x1={x(d.lo)} x2={x(d.lo)} y1={y - 6} y2={y + 6} stroke="#334155" strokeWidth={1.5} />
+            <line x1={x(d.hi)} x2={x(d.hi)} y1={y - 6} y2={y + 6} stroke="#334155" strokeWidth={1.5} />
+            <circle cx={x(d.point)} cy={y} r={6} fill={ACCENT} />
+            <title>{`${d.name}: ${d.point.toFixed(4)} (95% CI ${d.lo.toFixed(4)}-${d.hi.toFixed(4)})`}</title>
+          </g>
+        );
+      })}
+
+      <text
+        x={labelWidth + plotWidth / 2}
+        y={height - 1}
+        textAnchor="middle"
+        fontSize={12}
+        fill="#64748b"
+      >
+        ROC-AUC (survey-weighted)
+      </text>
+    </svg>
+  );
+}
+
+interface GroupedDatum {
+  name: string;
+  tuned: number;
+  default: number;
+}
+
+/**
+ * Grouped bar chart for the sensitivity comparison, drawn as SVG.
+ *
+ * Both charts on this page are hand-drawn rather than pulled from a chart
+ * library: the geometry is simple, it keeps the bundle small, and it avoids
+ * depending on a library whose bar and error-bar rendering had to be worked
+ * around anyway.
+ */
+function SensitivityChart({ data }: { data: GroupedDatum[] }) {
+  const width = 720;
+  const height = 260;
+  const padLeft = 48;
+  const padRight = 16;
+  const padTop = 12;
+  const padBottom = 46;
+  const plotWidth = width - padLeft - padRight;
+  const plotHeight = height - padTop - padBottom;
+
+  const groupWidth = plotWidth / data.length;
+  const barWidth = Math.min(56, groupWidth / 3);
+  const y = (value: number) => padTop + plotHeight * (1 - value);
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      width="100%"
+      role="img"
+      aria-label="Sensitivity at the default 0.5 threshold versus the tuned screening threshold"
+    >
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={padLeft} x2={width - padRight} y1={y(t)} y2={y(t)} stroke="#e2e8f0" />
+          <text x={padLeft - 8} y={y(t) + 4} textAnchor="end" fontSize={12} fill="#64748b">
+            {`${(t * 100).toFixed(0)}%`}
+          </text>
+        </g>
+      ))}
+
+      {data.map((d, i) => {
+        const centre = padLeft + groupWidth * (i + 0.5);
+        const bars = [
+          { key: "default", value: d.default, fill: MUTED, offset: -barWidth * 0.55 },
+          { key: "tuned", value: d.tuned, fill: ACCENT, offset: barWidth * 0.55 },
+        ];
+        return (
+          <g key={d.name}>
+            {bars.map((b) => (
+              <g key={b.key}>
+                <rect
+                  x={centre + b.offset - barWidth / 2}
+                  y={y(b.value)}
+                  width={barWidth}
+                  height={Math.max(0, padTop + plotHeight - y(b.value))}
+                  fill={b.fill}
+                  rx={3}
+                >
+                  <title>{`${d.name} — ${b.key}: ${(b.value * 100).toFixed(1)}%`}</title>
+                </rect>
+                <text
+                  x={centre + b.offset}
+                  y={y(b.value) - 5}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fill="#334155"
+                >
+                  {`${(b.value * 100).toFixed(0)}%`}
+                </text>
+              </g>
+            ))}
+            <text
+              x={centre}
+              y={height - padBottom + 18}
+              textAnchor="middle"
+              fontSize={12}
+              fill="#334155"
+            >
+              {d.name}
+            </text>
+          </g>
+        );
+      })}
+
+      <line
+        x1={padLeft}
+        x2={width - padRight}
+        y1={padTop + plotHeight}
+        y2={padTop + plotHeight}
+        stroke="#94a3b8"
+      />
+    </svg>
+  );
+}
 
 export default function Models() {
   const metrics = useFetch(api.modelMetrics);
-  const summary = useFetch(api.trainSummary);
+
+  const raw = (metrics.data ?? {}) as Record<string, unknown>;
+  const models = Object.keys(raw).filter(isModel);
+  const delong = (raw._delong ?? {}) as Record<string, DelongResult>;
+  const prevalence = raw._prevalence as { weighted: number; unweighted: number } | undefined;
+
+  const intervalData: IntervalDatum[] = models.map((name) => {
+    const m = raw[name] as ModelMetrics;
+    return {
+      name: LABELS[name] ?? name,
+      point: m.roc_auc.point,
+      lo: m.roc_auc.lo,
+      hi: m.roc_auc.hi,
+    };
+  });
+
+  const thresholdData = models.map((name) => {
+    const m = raw[name] as ModelMetrics;
+    return {
+      name: LABELS[name] ?? name,
+      tuned: m.operating_points.target_sensitivity.sensitivity,
+      default: m.operating_points.default.sensitivity,
+    };
+  });
 
   return (
     <div className="space-y-4">
-      <Card title="Model performance (held-out test)">
-        <State
-          loading={metrics.loading}
-          error={metrics.error}
-        />
-        {metrics.data && (
+      <Card title="Discrimination with 95% bootstrap intervals">
+        <State loading={metrics.loading} error={metrics.error} />
+        {intervalData.length > 0 && (
+          <>
+            <p className="text-xs text-slate-500 mb-3">
+              Survey-weighted ROC-AUC on the shared held-out test set. The whiskers are
+              percentile-bootstrap intervals. They overlap almost entirely, which is the
+              point: these models are not meaningfully different. Shown as points with
+              intervals rather than bars, because a bar chart on a truncated axis would
+              exaggerate differences the data does not support.
+            </p>
+            <IntervalPlot data={intervalData} domain={[0.75, 0.88]} />
+          </>
+        )}
+      </Card>
+
+      {Object.keys(delong).length > 0 && (
+        <Card title="Are the models actually different?">
+          <p className="text-xs text-slate-500 mb-3">
+            DeLong's test for correlated ROC curves, computed on the same held-out rows.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-slate-500 border-b">
+                  <th className="py-2 pr-4">Comparison</th>
+                  <th className="py-2 pr-4">ΔAUC</th>
+                  <th className="py-2 pr-4">p</th>
+                  <th className="py-2 pr-4">Verdict</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(delong).map(([pair, d]) => (
+                  <tr key={pair} className="border-b border-slate-100">
+                    <td className="py-2 pr-4">{pair.replace(/_vs_/, " vs ").replace(/_/g, " ")}</td>
+                    <td className="py-2 pr-4 tabular-nums">{d.difference.toFixed(4)}</td>
+                    <td className="py-2 pr-4 tabular-nums">{d.p_value.toFixed(3)}</td>
+                    <td className="py-2 pr-4">
+                      <span
+                        className={
+                          d.p_value < 0.05
+                            ? "text-amber-700"
+                            : "text-slate-500"
+                        }
+                      >
+                        {d.p_value < 0.05 ? "distinguishable" : "not distinguishable"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-slate-600 mt-3">
+            No pair separates at the 5% level, so the AUC ordering sits inside the noise.
+            That is the reason the deployed model is the simplest and most interpretable
+            of the three rather than the nominal top scorer.
+          </p>
+        </Card>
+      )}
+
+      <Card title="The threshold matters more than the model">
+        {thresholdData.length > 0 && (
+          <>
+            <p className="text-xs text-slate-500 mb-3">
+              {prevalence
+                ? `At ${pct(prevalence.weighted)} weighted prevalence, `
+                : "At roughly 9% prevalence, "}
+              the default 0.5 cut-off recovers almost no cases. Thresholds tuned on
+              out-of-fold training predictions for an 80% sensitivity screening target
+              recover most of them.
+            </p>
+            <SensitivityChart data={thresholdData} />
+            <div className="flex gap-4 text-xs text-slate-600 mt-2">
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block w-3 h-3 rounded-sm" style={{ background: MUTED }} />
+                Sensitivity at 0.5
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block w-3 h-3 rounded-sm" style={{ background: ACCENT }} />
+                Sensitivity at the tuned threshold
+              </span>
+            </div>
+          </>
+        )}
+      </Card>
+
+      <Card title="Operating points (screening target: 80% sensitivity)">
+        {models.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-slate-500 border-b">
                   <th className="py-2 pr-4">Model</th>
-                  {METRICS.map((m) => (
-                    <th key={m.key} className="py-2 pr-4">
-                      {m.label}
-                    </th>
-                  ))}
+                  <th className="py-2 pr-4">Threshold</th>
+                  <th className="py-2 pr-4">Sensitivity</th>
+                  <th className="py-2 pr-4">Specificity</th>
+                  <th className="py-2 pr-4">PPV</th>
+                  <th className="py-2 pr-4">Flagged</th>
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(metrics.data).map(([name, m]) => (
-                  <tr key={name} className="border-b border-slate-100">
-                    <td className="py-2 pr-4 font-medium">{name}</td>
-                    {METRICS.map((mm) => (
-                      <td key={mm.key} className="py-2 pr-4">
-                        {Number(m[mm.key]).toFixed(3)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                {models.map((name) => {
+                  const op: OperatingPoint = (raw[name] as ModelMetrics).operating_points
+                    .target_sensitivity;
+                  return (
+                    <tr key={name} className="border-b border-slate-100">
+                      <td className="py-2 pr-4 font-medium">{LABELS[name] ?? name}</td>
+                      <td className="py-2 pr-4 tabular-nums">{op.threshold.toFixed(4)}</td>
+                      <td className="py-2 pr-4 tabular-nums">{pct(op.sensitivity)}</td>
+                      <td className="py-2 pr-4 tabular-nums">{pct(op.specificity)}</td>
+                      <td className="py-2 pr-4 tabular-nums">{pct(op.ppv)}</td>
+                      <td className="py-2 pr-4 tabular-nums">{pct(op.flagged_rate)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-            <p className="text-xs text-slate-400 mt-2">
-              Precision/recall/F1 at the fixed 0.5 threshold. Random forest
-              predicts no positives at 0.5 (conservative probabilities under
-              class imbalance) but is competitive on rank metrics.
-            </p>
-          </div>
-        )}
-      </Card>
-
-      <Card title="Training details">
-        <State
-          loading={summary.loading}
-          error={summary.error}
-        />
-        {summary.data && (
-          <div className="space-y-2 text-sm">
-            <p>
-              Test split: {summary.data.logistic.test_rows.toLocaleString()} rows
-              from {summary.data.logistic.test_rows + summary.data.logistic.train_rows.toLocaleString()} complete cases.
-            </p>
-            <p>Features: {summary.data.logistic.features}</p>
-            <p className="font-medium">5-fold CV ROC-AUC (train split):</p>
-            <ul className="list-disc list-inside">
-              {Object.entries(summary.data.cv_auc).map(([name, auc]) => (
-                <li key={name}>
-                  {name}: {Number(auc).toFixed(3)}
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-slate-500">
-              Deployed model: isotonic-calibrated logistic regression (best
-              ROC-AUC, fully interpretable).
+            <p className="text-xs text-slate-600 mt-3">
+              Low PPV is the accepted cost of high sensitivity: this is an instrument for
+              flagging a conversation, never for making a decision about a person.
             </p>
           </div>
         )}

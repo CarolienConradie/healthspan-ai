@@ -76,9 +76,10 @@ def test_preprocessor_produces_features():
 
 
 def test_metrics_perfect_and_worst():
+    """Ranking metrics now carry bootstrap intervals around the point estimate."""
     y = np.array([0, 0, 1, 1])
     perfect = _metrics(y, y.astype(float))
-    assert perfect["roc_auc"] == pytest.approx(1.0)
-    assert perfect["brier"] == pytest.approx(0.0)
+    assert perfect["roc_auc"]["point"] == pytest.approx(1.0)
+    assert perfect["brier"]["point"] == pytest.approx(0.0)
     worst = _metrics(y, 1 - y.astype(float))
-    assert worst["roc_auc"] == pytest.approx(0.0)
+    assert worst["roc_auc"]["point"] == pytest.approx(0.0)

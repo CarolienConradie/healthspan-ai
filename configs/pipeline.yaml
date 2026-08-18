@@ -41,12 +41,21 @@ cycles:
     year: 2021
     suffix: L
 
-# Cycles appended to the pooled dataset surface for exploration only. They do
-# not contribute to the pooled-weight denominator (which stays at 17.2 years for
-# 2005-2020) and are excluded from all analytical work (EDA, stats, ML) so that
-# published results remain exactly on 2005-2020. Their rows carry weights on the
-# same scale: duration / pooled_total_years.
+# Cycles appended to the pooled dataset surface for exploration only. They are
+# excluded from all analytical work (EDA, stats, ML) and from the pooled-weight
+# denominator. Their rows carry weights on the same scale:
+# duration / pooled_total_years.
+#
+# 2017-2018 is dataset-only because the 2017-March 2020 pre-pandemic file
+# ("2017-2020", P_ prefix) *contains* the 2017-2018 sample: it spans 2017
+# through March 2020 and re-issues those respondents under new SEQNs
+# (93705-102956 for J vs 109266-124822 for P_). NCHS guidance is explicit that
+# the pre-pandemic files must not be combined with the 2017-2018 two-year
+# release. Including both double-counted every 2017-2018 respondent and
+# inflated the pooled denominator to 17.2 years; the true analytic span is
+# 2005 through March 2020 = 15.2 years.
 dataset_only_cycles:
+  - "2017-2018"
   - "2021-2023"
 
 # Data files downloaded per cycle (file stem, suffix appended -> DEMO_E etc.).
@@ -110,9 +119,9 @@ directories:
 # Pooled sampling weights per NHANES Analytic Guidelines: 2-year cycles use
 # WTMEC2YR scaled by duration/total_years; the 2017-March 2020 pre-pandemic file
 # uses WTMECPRP scaled by 3.2/total_years (NCHS Series 2 No. 190).
-# total_years counts only the analytic (non-dataset-only) cycles: 17.2 for
-# 2005-2020. Dataset-only cycles keep the same denominator for consistent units.
-pooled_weight_basis: "WTMEC2YR / total_years for 2-year cycles; WTMECPRP * 3.2 / total_years for 2017-2020; total_years = 17.2 (2005-2020 analytic cycles)"
+# total_years counts only the analytic (non-dataset-only) cycles: 15.2 for
+# 2005 through March 2020. Dataset-only cycles keep the same denominator for consistent units.
+pooled_weight_basis: "WTMEC2YR / total_years for 2-year cycles; WTMECPRP * 3.2 / total_years for 2017-2020; total_years = 15.2 (2005 through March 2020; the 2017-2018 two-year file is excluded because the pre-pandemic file already covers it)"
 
 # Survey design variables carried through for weighted analysis.
 survey_design:

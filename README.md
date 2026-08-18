@@ -1,15 +1,68 @@
-# HealthSpan AI
+<h1 align="center">HealthSpan AI</h1>
 
-An explainable machine-learning platform exploring how sleep, physical activity,
-lifestyle, socioeconomic position and health relate to **elevated depressive
-symptoms** (PHQ-9 ≥ 10) among US adults, built entirely with free, public
-[NHANES](https://www.cdc.gov/nchs/nhanes/) data (2005–2023). Models and headline
-statistics are trained on the 2005–2020 cycles (8 cycles); the 2021–2023 cycle
-is carried as a dataset-only reference surface in the Explorer, whose redesigned
-sleep and physical-activity items are not comparable with earlier cycles.
+<p align="center">
+  <em>An explainable ML platform for sleep, lifestyle and depressive symptoms —
+  built end-to-end on public NHANES data.</em>
+</p>
+
+<p align="center">
+  <a href="https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml">
+    <img alt="CI" src="https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml/badge.svg">
+  </a>
+  <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-blue">
+  <img alt="Coverage" src="https://img.shields.io/badge/coverage-45%25-yellow">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED">
+</p>
+
+<p align="center">
+  <a href="reports/model_cards/model_cards.md">Model card</a> ·
+  <a href="notebooks/01_exploratory_analysis.ipynb">Analysis notebook</a> ·
+  <a href="reports/research_report/eda_statistics_findings.md">Research report</a> ·
+  <a href="docs/ethics.md">Ethics</a>
+</p>
+
+---
+
+A full data-science pipeline — raw survey files to deployed, explainable API —
+exploring how sleep, physical activity, lifestyle, socioeconomic position and
+health relate to **elevated depressive symptoms** (PHQ-9 ≥ 10) among US adults,
+built entirely with free, public [NHANES](https://www.cdc.gov/nchs/nhanes/) data.
+Models and headline statistics use the seven analytic cycles spanning 2005–March
+2020; the 2017–2018 and 2021–2023 files are carried as dataset-only reference
+surfaces in the Explorer (see the data-integrity note below).
 
 **Research and education only. This is not medical advice and never outputs a
 diagnosis.**
+
+## What this project demonstrates
+
+| | |
+|---|---|
+| **Survey methodology** | Complex-design survey weights applied to both estimation *and* model fitting; weighted CV and weighted metrics throughout |
+| **Data integrity** | Caught and documented an NHANES file-overlap trap that silently double-counts 5,569 respondents |
+| **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, and a temporal holdout against an unseen survey wave |
+| **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
+| **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
+| **Fairness** | Subgroup performance across 34 strata, published rather than assumed, with harms documented |
+| **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, reproducible config-driven pipeline |
+
+<p align="center">
+  <img src="reports/figures/roc_curves.png" alt="ROC curves for the three models" width="49%">
+  <img src="reports/figures/calibration_curves.png" alt="Calibration curves" width="49%">
+</p>
+
+<p align="center">
+  <img src="reports/figures/shap_summary_lightgbm.png" alt="SHAP global feature importance" width="70%">
+</p>
+
+## Try it locally
+
+```bash
+docker build -t healthspan-api .   # after running the pipeline once
+docker run -p 8000:8000 healthspan-api
+curl localhost:8000/api/ready
+```
 
 ## Pipeline
 
@@ -23,22 +76,58 @@ NHANES .XPT (public) -> raw/ -> validate -> interim/ -> clean/harmonise
 
 ## Key results
 
-- Weighted prevalence of elevated depressive symptoms: **7.9%** (CI 7.54–8.21);
-  women **9.8%** vs men **5.8%**.
+All figures are survey-weighted and computed on a single shared train/test
+split, so pooled and sex-specific models are directly comparable.
+
+**Population**
+
+- Weighted prevalence of elevated depressive symptoms: **7.8%** (CI 7.43–8.14);
+  women **9.8%** vs men **5.7%**.
 - Being told by a doctor you have trouble sleeping is the strongest adjusted
-  association in both sexes (**women OR 3.51, men OR 5.28**).
-- Income is the next-strongest driver: prevalence is 3-4x higher below the
-  poverty line (PIR <1.0: women 20.0% vs men 12.1%; ≥4.0: 5.2% / 2.9%).
-- Each extra chronic condition: adjusted OR 1.24 (women) / 1.31 (men).
-- Sleep is **U-shaped** (a supporting, not the strongest, factor): <6h → 15.4%
-  women / 7.6% men, 7–8h → 6.6% / 4.3%, ≥9h → 15.3% / 11.5%.
-- Any physical activity is similarly protective in both sexes (adjusted OR 0.71
-  for women vs 0.74 for men).
-- Deployed model: isotonic-calibrated logistic regression, **ROC-AUC 0.80**,
-  PR-AUC 0.31, Brier 0.071 on the held-out test (n = 8,404).
-- **Sex is treated separately**: a dedicated calibrated model is fit for women
-  (ROC-AUC 0.81) and men (ROC-AUC 0.79), and the API dispatches to the model
-  matching the profile's sex.
+  association in both sexes (**women OR 3.44, men OR 5.18**).
+- Income is the next-strongest driver (adjusted OR per PIR unit: 0.84 women /
+  0.82 men) — prevalence is several times higher below the poverty line.
+- Each extra chronic condition: adjusted OR 1.23 (women) / 1.33 (men).
+- Sleep is **U-shaped** in both sexes (linear term < 1, quadratic term > 1,
+  both p < 1e-10) — a supporting factor, not the strongest.
+- Any physical activity is protective in both sexes (adjusted OR 0.69 women /
+  0.74 men).
+
+**Models** (survey-weighted, shared held-out test set, n = 7,439)
+
+| Model | ROC-AUC [95% CI] | PR-AUC | Brier |
+|---|---|---|---|
+| Logistic regression | 0.820 [0.795–0.843] | 0.317 | 0.062 |
+| Random forest | 0.819 [0.795–0.841] | 0.316 | 0.063 |
+| LightGBM | 0.822 [0.799–0.844] | 0.315 | 0.061 |
+
+- **No pair of models is statistically distinguishable** (DeLong, all p > 0.05).
+  The AUC ordering sits inside the noise, which is why the deployed model is the
+  simplest and most interpretable of the three rather than the nominal top scorer.
+- **Threshold matters more than model choice.** At the default 0.5 cut-off these
+  models recover ~8% of cases and the random forest predicts almost no positives
+  at all. Thresholds selected on out-of-fold training predictions for an 80%
+  sensitivity screening target reach **0.80–0.81 sensitivity** on test, at a PPV
+  of ~0.17.
+- **Temporal validation**: trained on 2005–2016 and tested on the unseen
+  2017–March 2020 wave, ROC-AUC falls to **0.788–0.795** (a drop of 0.023–0.033).
+  These are the honest deployment numbers; the random-split figures are
+  optimistic.
+- **Sex is modelled separately**: calibrated logistic per sex — women ROC-AUC
+  **0.813**, men **0.807** — with both the regularisation strength and the
+  calibration method selected per sex against the *calibrated* estimator, which
+  is what actually ships. The API dispatches on the profile's sex.
+- Hyperparameters come from an Optuna search logged to MLflow. The gains were
+  marginal (≤0.007 CV AUC), which is itself the finding: this problem is limited
+  by the signal in self-reported survey data, not by model capacity.
+
+> **Data-integrity note.** The 2017–2018 two-year file is deliberately excluded.
+> The 2017–March 2020 pre-pandemic file already covers that period and re-issues
+> the same respondents under new SEQNs, so including both double-counts every
+> 2017–2018 respondent and inflates the pooled weight denominator to 17.2 years
+> instead of the correct 15.2. Earlier versions of this project made that
+> mistake; the headline numbers moved slightly when it was fixed, but no
+> conclusion reversed.
 
 Full details: `reports/research_report/eda_statistics_findings.md` and
 `reports/model_cards/model_cards.md`.
@@ -59,19 +148,30 @@ pip install -r requirements.txt
 ```bash
 healthspan-build          # download + validate + clean + merge all cycles
 healthspan-eda            # weighted EDA tables and charts
-python -m src.analysis.run_stats
+healthspan-stats          # weighted prevalence, ORs, interactions
 ```
 
 ### 3. Train and evaluate
 
 ```bash
-python -m src.models.train       # LR / RF / LightGBM, CV + test split
-python -m src.models.evaluate    # metric table + ROC/PR/calibration plots
-python -m src.models.calibrate   # isotonic calibration
-python -m src.models.sex_models  # sex-specific calibrated models (deployed)
-python -m src.models.explain     # SHAP global + local
-python -m src.models.fairness    # subgroup performance
+healthspan-train       # LR / RF / LightGBM, CV + shared stratified split
+healthspan-evaluate    # metric table + ROC/PR/calibration plots
+healthspan-calibrate   # isotonic calibration
+healthspan-sex-models  # sex-specific calibrated models (deployed)
+healthspan-explain     # SHAP global + local
+healthspan-fairness    # subgroup performance
+healthspan-temporal    # train 2005-2016, test on the unseen 2017-2020 wave
+healthspan-model-card  # regenerate the model card from the artifacts
 ```
+
+Optional hyperparameter search (Optuna, tracked in MLflow):
+
+```bash
+healthspan-tune        # writes artifacts/models/tuned_params.json
+mlflow ui --backend-store-uri sqlite:///artifacts/mlruns/mlflow.db
+```
+
+Each is also runnable as `python -m src.models.<name>`.
 
 ### 4. Run the app
 
@@ -95,36 +195,56 @@ Open http://localhost:5176.
 
 ```bash
 ruff check src/ app/ tests/
-pytest tests -q -p no:warnings
-npm run build          # type-check + production build (app/frontend)
+pytest tests -q -p no:warnings --cov=src --cov=app
+npm run build          # type-check + production build (app/frontend, Node 20+)
 ```
+
+`tests/test_pipeline_smoke.py` runs the real train -> threshold -> evaluate path
+on a synthetic fixture, so CI validates the modelling code without needing the
+NHANES download.
 
 ## Project layout
 
 - `src/data` — download, validate, clean, merge (raw → processed parquet).
 - `src/features` — no-leakage feature engineering (PA MET-minutes, conditions).
 - `src/analysis` — weighted EDA + statistics (prevalence, ORs, interactions).
-- `src/models` — training, evaluation, calibration, SHAP, fairness.
+- `src/models` — shared split, training, tuning, calibration, thresholds,
+  uncertainty (bootstrap + DeLong), temporal validation, SHAP, fairness.
 - `app/backend` — FastAPI API (dataset, explorer, predict, explain, content).
 - `app/frontend` — React + TS + Tailwind SPA (9 pages).
 - `configs/` — pipeline + variable definitions (cycle gating, recodes).
-- `docs/` — implementation plan, dataset selection, ethics, checklist.
+- `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [checklist](docs/spec_checklist.md).
 - `reports/` — figures, model cards, research report.
-- `artifacts/` — trained models, metrics, SHAP outputs (git-ignored).
+- `notebooks/` — narrative EDA notebook (executed, with outputs).
+- `artifacts/` — trained models, metrics, SHAP, MLflow runs (git-ignored).
 
-## Deployment (free tiers)
+## Deployment
 
-- Frontend: Vercel (see `app/frontend/vercel.json`; set `VITE_API_BASE` to the API URL).
-- Backend: Render free web service via `render.yaml` (or Railway/Deta).
-- CI: GitHub Actions `.github/workflows/ci.yml` (ruff + pytest + frontend build).
+The API ships as a Docker image with the trained models baked in — the served
+estimator is two calibrated logistic pipelines totalling ~416 KB, so the tree
+ensembles are excluded from the image via `.dockerignore`.
+
+- Backend: `docker build -t healthspan-api .` then any container host; a Render
+  blueprint is included (`render.yaml`).
+- Frontend: Vercel (`app/frontend/vercel.json`; set `VITE_API_BASE` to the API URL).
+- CI: GitHub Actions (`ruff` + `pytest` with a coverage gate + frontend build +
+  Docker build).
+
+`GET /api/ready` reports which artifacts are present, so a deployment missing its
+models returns an actionable 503 rather than a stack trace.
 
 ## Limitations
 
 - Cross-sectional, self-reported NHANES data — associations, not causation.
-- Model fitted unweighted; SEs are weighted approximations, not PSU/strata-adjusted.
+- Models are survey-weighted, but SEs remain weighted approximations rather than
+  fully PSU/strata-adjusted (no Taylor-series or replicate-weight variance).
 - PHQ-9 ≥ 10 indicates elevated symptoms, not a clinical diagnosis.
-- Class imbalance (8.9% positive) → modest PR-AUC despite good ROC-AUC.
-- Calibration is worse for low-income and less-educated subgroups (see model card).
+- Class imbalance (8.9% positive) caps PR-AUC and PPV at any useful sensitivity.
+- Calibration is worse for low-income and less-educated subgroups — the groups
+  with the highest prevalence (see [model card](reports/model_cards/model_cards.md)
+  and [ethics](docs/ethics.md)).
+- Discrimination degrades by 0.02–0.03 AUC against an unseen later wave, so the
+  random-split metrics overstate real deployment performance.
 
 ## Sources
 

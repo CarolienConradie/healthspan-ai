@@ -11,8 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from app.backend import content, explorer_data, inference
-from app.backend.schemas import PredictResponse, ProfileInput
-from src.utils.paths import figures_dir
+from app.backend.schemas import DEFAULTS, PredictResponse, ProfileInput
+from src.utils.paths import (
+    explainability_dir,
+    figures_dir,
+    model_artifacts_dir,
+    reports_dir,
+)
 
 app = FastAPI(
     title="HealthSpan AI API",
@@ -28,21 +33,69 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-ROOT = Path(__file__).resolve().parents[2]
-EDA_SUMMARY = ROOT / "reports" / "eda" / "eda_summary.json"
-TRAIN_SUMMARY = ROOT / "artifacts" / "models" / "train_summary.json"
-METRICS = ROOT / "artifacts" / "models" / "metrics.json"
-FAIRNESS = ROOT / "artifacts" / "models" / "fairness_report.csv"
-GLOBAL_IMPORTANCE = ROOT / "artifacts" / "explainability" / "global_importance.json"
+EDA_SUMMARY = reports_dir() / "eda" / "eda_summary.json"
+TRAIN_SUMMARY = model_artifacts_dir() / "train_summary.json"
+METRICS = model_artifacts_dir() / "metrics.json"
+FAIRNESS = model_artifacts_dir() / "fairness_report.csv"
+GLOBAL_IMPORTANCE = explainability_dir() / "global_importance.json"
+
+# Artifacts are produced by the training pipeline, not committed. If the API is
+# started before `healthspan-train` has run, every model-backed route would
+# otherwise fail with an opaque 500 and a stack trace. Instead we detect the
+# missing artifact and return a 503 that names the command that creates it.
+_BUILD_HINT = {
+    EDA_SUMMARY: "healthspan-eda",
+    TRAIN_SUMMARY: "healthspan-train",
+    METRICS: "healthspan-evaluate",
+    FAIRNESS: "healthspan-fairness",
+    GLOBAL_IMPORTANCE: "healthspan-explain",
+}
+
+
+def _require(path: Path) -> Path:
+    if not path.is_file():
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "artifact_unavailable",
+                "missing": path.name,
+                "hint": f"Run `{_BUILD_HINT.get(path, 'healthspan-build')}` to generate it.",
+            },
+        )
+    return path
 
 
 def _read_json(path: Path):
-    return json.loads(path.read_text())
+    return json.loads(_require(path).read_text())
 
 
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/api/ready")
+def ready() -> dict:
+    """Readiness probe: reports which artifacts are present.
+
+    Distinct from /api/health, which only says the process is up. This tells a
+    deployment (and the frontend) whether the model-backed routes will work.
+    """
+    artifacts = {
+        "eda_summary": EDA_SUMMARY,
+        "train_summary": TRAIN_SUMMARY,
+        "metrics": METRICS,
+        "fairness": FAIRNESS,
+        "global_importance": GLOBAL_IMPORTANCE,
+        "model_female": model_artifacts_dir() / "logistic_female_calibrated.joblib",
+        "model_male": model_artifacts_dir() / "logistic_male_calibrated.joblib",
+    }
+    present = {name: path.is_file() for name, path in artifacts.items()}
+    return {
+        "ready": all(present.values()),
+        "artifacts": present,
+        "missing": sorted(n for n, ok in present.items() if not ok),
+    }
 
 
 @app.get("/api/figures/{name}")
@@ -80,7 +133,7 @@ def model_metrics() -> dict:
 
 @app.get("/api/models/fairness")
 def model_fairness() -> list[dict]:
-    table = pd.read_csv(FAIRNESS)
+    table = pd.read_csv(_require(FAIRNESS))
     return table.to_dict("records")
 
 
@@ -91,14 +144,47 @@ def importance() -> dict:
 
 @app.post("/api/predict", response_model=PredictResponse)
 def predict(profile: ProfileInput) -> PredictResponse:
-    probability = inference.predict(profile)
-    explanation = inference.explain(profile)
+    try:
+        probability = inference.predict(profile)
+        explanation = inference.explain(profile)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "error": "model_unavailable",
+                "missing": Path(str(exc.filename or "")).name,
+                "hint": "Run `healthspan-train` then `healthspan-sex-models`.",
+            },
+        ) from exc
     return PredictResponse(
         probability=probability,
         predicted_elevated=probability >= 0.5,
         explanation=explanation,
         disclaimer=inference.DISCLAIMER,
     )
+
+
+@app.get("/api/predict/defaults")
+def predict_defaults() -> dict:
+    """Population defaults used for any field the caller omits.
+
+    Surfaced so the form can pre-fill instead of demanding twenty inputs, and
+    so the reference values are visible rather than hidden in the schema.
+    """
+    return {
+        "defaults": DEFAULTS,
+        "note": (
+            "Numeric values are medians and categorical values are modes over "
+            "the analytic NHANES cycles (2005-2020). They describe the survey "
+            "population, not any individual."
+        ),
+    }
+
+
+@app.get("/api/predict/personas")
+def predict_personas() -> list[dict]:
+    """Synthetic example profiles for one-click demonstration."""
+    return content.PERSONAS
 
 
 @app.get("/api/research")

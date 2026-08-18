@@ -44,15 +44,34 @@ def test_health(client):
 
 
 def test_dataset_summary(client):
+    """Prevalence is plausible and its CI brackets the point estimate.
+
+    Asserting a range rather than a hard-coded constant: the estimate legitimately
+    moves whenever the analytic cycles or weighting change, and a test that has to
+    be edited on every such change tests the fixture, not the code.
+    """
     data = client.get("/api/dataset").json()
-    assert data["weighted_prevalence_pct"] == pytest.approx(7.87, abs=0.01)
+    prevalence = data["weighted_prevalence_pct"]
+    low, high = data["prevalence_ci"]
+    assert 5.0 < prevalence < 12.0
+    assert low < prevalence < high
     assert data["n_respondents"] > 30000
 
 
 def test_models_metrics(client):
+    """Each model reports a bootstrap interval and a usable screening point."""
     data = client.get("/api/models/metrics").json()
     assert "logistic" in data
-    assert 0.7 < data["logistic"]["roc_auc"] < 0.9
+
+    auc = data["logistic"]["roc_auc"]
+    assert 0.7 < auc["point"] < 0.9
+    assert auc["lo"] < auc["point"] < auc["hi"]
+
+    # The screening operating point must actually recover cases: the whole
+    # reason for tuning the threshold was that 0.5 recovered almost none.
+    screening = data["logistic"]["operating_points"]["target_sensitivity"]
+    assert screening["sensitivity"] > 0.7
+    assert screening["threshold"] < 0.5
 
 
 def test_explorer_records(client):
@@ -79,8 +98,12 @@ def test_dataset_by_sex(client):
     data = client.get("/api/dataset/by_sex").json()
     female = data["sex"]["Female"]
     male = data["sex"]["Male"]
-    assert female["prevalence_pct"] == pytest.approx(9.81, abs=0.05)
-    assert male["prevalence_pct"] == pytest.approx(5.83, abs=0.05)
+    # Women's prevalence exceeds men's by several points in every published
+    # NHANES cycle; that ordering is the invariant worth pinning, not the exact
+    # value, which shifts with the analytic cycle set.
+    assert female["prevalence_pct"] > male["prevalence_pct"] + 2.0
+    assert 5.0 < female["prevalence_pct"] < 15.0
+    assert 2.0 < male["prevalence_pct"] < 10.0
     assert female["n"] > 15000 and male["n"] > 14000
     assert "Trouble sleeping (OR)" in data["associations"]["Female"]
 
@@ -116,3 +139,30 @@ def test_predict_is_sex_specific(client):
         "/api/predict", json={**VALID_PROFILE, "sex": "Male"}
     ).json()
     assert female["probability"] != male["probability"]
+
+
+def test_ready_reports_missing_artifacts(tmp_path, monkeypatch):
+    """/api/ready degrades honestly when the training pipeline has not run."""
+    monkeypatch.setenv("ARTIFACTS_DIR", str(tmp_path))
+    import importlib
+
+    from src.utils import paths
+
+    importlib.reload(paths)
+    from app.backend import main as main_module
+
+    importlib.reload(main_module)
+    client = TestClient(main_module.app)
+
+    body = client.get("/api/ready").json()
+    assert body["ready"] is False
+    assert "model_female" in body["missing"]
+
+    response = client.get("/api/models/metrics")
+    assert response.status_code == 503
+    assert response.json()["detail"]["error"] == "artifact_unavailable"
+    assert "healthspan-evaluate" in response.json()["detail"]["hint"]
+
+    monkeypatch.delenv("ARTIFACTS_DIR")
+    importlib.reload(paths)
+    importlib.reload(main_module)

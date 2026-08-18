@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Card } from "../components";
 import { api } from "../lib/api";
-import { CATEGORIES, CONDITIONS, type PredictResponse } from "../lib/types";
+import { CATEGORIES, CONDITIONS, type Persona, type PredictResponse } from "../lib/types";
 
 const NUMERIC: { key: string; label: string; min: number; max: number; step: number }[] = [
   { key: "age_years", label: "Age", min: 20, max: 80, step: 1 },
@@ -49,14 +49,36 @@ export default function Predict() {
   const [conditions, setConditions] = useState<string[]>([]);
   const [paDays, setPaDays] = useState(3);
   const [paMins, setPaMins] = useState(30);
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [activePersona, setActivePersona] = useState<string | null>(null);
   const [result, setResult] = useState<PredictResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    api.personas().then(setPersonas).catch(() => setPersonas([]));
+  }, []);
+
+  // Personas only override the fields they specify; everything else falls back
+  // to the population defaults so the form stays a complete, valid profile.
+  function applyPersona(persona: Persona) {
+    const { conditions: personaConditions, ...fields } = persona.profile;
+    const next: Record<string, number | string> = { ...DEFAULTS };
+    for (const [key, value] of Object.entries(fields)) {
+      if (typeof value === "number" || typeof value === "string") next[key] = value;
+    }
+    setForm(next);
+    setConditions(Array.isArray(personaConditions) ? (personaConditions as string[]) : []);
+    setPaDays(Number(persona.profile.pa_vigorous_recreation_days ?? 0));
+    setPaMins(Number(persona.profile.pa_vigorous_recreation_minutes ?? 0));
+    setActivePersona(persona.id);
+    setResult(null);
+  }
+
   const setNum = (key: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [key]: Number(e.target.value) }));
+    (setActivePersona(null), setForm((f) => ({ ...f, [key]: Number(e.target.value) })));
   const setCat = (key: string) => (e: React.ChangeEvent<HTMLSelectElement>) =>
-    setForm((f) => ({ ...f, [key]: e.target.value }));
+    (setActivePersona(null), setForm((f) => ({ ...f, [key]: e.target.value })));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -88,6 +110,31 @@ export default function Predict() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <Card title="Synthetic profile">
+        {personas.length > 0 && (
+          <div className="mb-4">
+            <p className="text-xs text-slate-500 mb-2">
+              Start from an example, then adjust any field. These are synthetic
+              archetypes built from population distributions, not real people.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {personas.map((persona) => (
+                <button
+                  key={persona.id}
+                  type="button"
+                  title={persona.summary}
+                  onClick={() => applyPersona(persona)}
+                  className={`text-xs rounded-full border px-3 py-1.5 transition ${
+                    activePersona === persona.id
+                      ? "border-sky-500 bg-sky-50 text-sky-800"
+                      : "border-slate-300 text-slate-700 hover:border-slate-400 hover:bg-slate-50"
+                  }`}
+                >
+                  {persona.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <form onSubmit={submit} className="space-y-3 text-sm">
           <div className="grid grid-cols-2 gap-3">
             {NUMERIC.map((n) => (

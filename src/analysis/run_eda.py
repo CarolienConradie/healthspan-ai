@@ -16,6 +16,8 @@ import pandas as pd
 
 from src.analysis import charts
 from src.analysis.eda import (
+    CONTINUOUS_BY_OUTCOME,
+    GROUP_VARIABLES,
     OUTCOME,
     add_bins,
     complete_case_outcome,
@@ -29,39 +31,6 @@ from src.utils.logging import get_logger
 from src.utils.paths import figures_dir, reports_dir
 
 log = get_logger(__name__)
-
-GROUP_VARIABLES = [
-    "cycle",
-    "sex",
-    "age_group",
-    "race_ethnicity",
-    "education",
-    "marital_status",
-    "pir_bin",
-    "sleep_bin",
-    "snoring_frequency",
-    "snort_stop_breathing_frequency",
-    "told_trouble_sleeping",
-    "daytime_sleepiness",
-    "smoking_status",
-    "drinking_frequency",
-    "diabetes_status",
-    "bmi_bin",
-    "condition_count",
-]
-
-CONTINUOUS_BY_OUTCOME = [
-    "age_years",
-    "poverty_income_ratio",
-    "sleep_hours",
-    "sedentary_minutes",
-    "bmi",
-    "waist_circumference",
-    "systolic_bp",
-    "diastolic_bp",
-    "drinks_per_day_when_drinking",
-]
-
 
 def build_prevalence_table(df: pd.DataFrame) -> pd.DataFrame:
     records = []

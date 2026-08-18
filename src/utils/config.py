@@ -197,6 +197,11 @@ def set_random_seed(seed: int | None = None) -> int:
 _default_config: ProjectConfig | None = None
 
 
+def config_path() -> Path:
+    """Path to the pipeline config, for cache invalidation by consumers."""
+    return CONFIG_DIR / "pipeline.yaml"
+
+
 def get_config() -> ProjectConfig:
     global _default_config
     if _default_config is None:

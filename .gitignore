@@ -25,8 +25,8 @@ data/external/*
 !data/external/.gitkeep
 
 # Models / artifacts
-models/
-!models/.gitkeep
+/models/
+!/models/.gitkeep
 artifacts/
 
 # Environment

@@ -1,27 +1,30 @@
 # EDA & Statistics Findings: Elevated Depressive Symptoms (PHQ-9 ≥ 10)
 
 **Research/education only.** This document reports population-level associations in
-NHANES 2005-2020 pooled data (the 2021-2023 cycle is carried as a dataset-only reference
-surface in the Explorer). It is not medical advice and does not diagnose anyone.
+pooled NHANES data spanning 2005 to March 2020 (seven analytic cycles). The 2017-2018
+and 2021-2023 files are carried as dataset-only reference surfaces in the Explorer and
+never enter an estimate: the 2017-March 2020 pre-pandemic file already covers the
+2017-2018 period under new SEQNs, so using both would double-count those respondents.
+It is not medical advice and does not diagnose anyone.
 **Women and men are analysed and reported as separate populations throughout.**
 
 ## Analytic sample
 
-- Respondents: 48,981 US adults aged 20+ (8 cycles, 2005-2006 to 2017-2020
-  pre-pandemic file).
-- Valid PHQ-9 outcome (complete score): 42,016; elevated (score ≥ 10): 3,749 (8.9% unweighted).
+- Respondents: 43,412 US adults aged 20+ (7 analytic cycles, 2005-2006 to the
+  2017-March 2020 pre-pandemic file).
+- Valid PHQ-9 outcome (complete score): 37,191; elevated (score ≥ 10): 3,312 (8.9% unweighted).
 - All estimates below are weighted with the pooled sample weight (WTMEC2YR scaled by
-  cycle duration / 17.2 years; WTMECPRP for the 2017-2020 pre-pandemic file).
+  cycle duration / 15.2 years; WTMECPRP for the 2017-2020 pre-pandemic file).
 
 ## Prevalence
 
-- Overall weighted prevalence of elevated depressive symptoms: **7.9%** (95% CI 7.54-8.21).
-- By sex: female **9.8%**, male **5.8%** — women exceed men by ~4 percentage points.
-- By age (peak): women 11.2% at 50-59 (lowest 7.0% at 70-80); men 7.0% at 50-59
-  (lowest 4.5% at 70-80).
-- By income (poverty_income_ratio): women <1.0 → 20.0%, ≥4.0 → 5.2%; men <1.0 → 12.1%, ≥4.0 → 2.9%.
-- By education: women <9th grade 16.5%, college graduate or above 4.7%;
-  men 9.8% and 2.9% respectively.
+- Overall weighted prevalence of elevated depressive symptoms: **7.8%** (95% CI 7.43-8.14).
+- By sex: female **9.8%**, male **5.7%** — women exceed men by ~4 percentage points.
+- By age (peak): women 11.2% at 40-59 (lowest 6.7% at 70-80); men 7.2% at 50-59
+  (lowest 4.0% at 70-80).
+- By income (poverty_income_ratio): women <1.0 → 20.0%, ≥4.0 → 5.1%; men <1.0 → 12.0%, ≥4.0 → 2.7%.
+- By education: women <9th grade 16.5%, college graduate or above 4.8%;
+  men 9.8% and 2.6% respectively.
 
 ![Prevalence by survey cycle, by sex](../figures/phq_prevalence_by_cycle.png)
 
@@ -43,19 +46,19 @@ U-shaped gradient by usual hours of sleep:
 |---|---|---|
 | <6h | **15.4%** | **7.6%** |
 | 6-7h | 7.3% | 4.2% |
-| 7-8h | **6.6%** | **4.3%** |
+| 7-8h | **6.4%** | **4.3%** |
 | 8-9h | 8.3% | 7.0% |
-| ≥9h | **15.3%** | **11.5%** |
+| ≥9h | **15.4%** | **11.9%** |
 
-- Told by a doctor they have trouble sleeping: women **19.6%** vs 5.2% no;
-  men **14.9%** vs 2.9% no.
+- Told by a doctor they have trouble sleeping: women **19.7%** vs 5.2% no;
+  men **14.6%** vs 2.9% no.
 - Daytime sleepiness "almost always": women 32.1% vs men 24.5% ("never" 3.5% / 2.8%).
 - Snort/stop breathing frequently (5+ nights/week): women 27.8% vs men 13.0% ("never" 7.7% / 4.4%).
 
 ![Sleep and elevated depressive symptoms, by sex](../figures/sleep_vs_phq.png)
 
 **What this shows:** the U-shape is present in both sexes. Women: <6h 15.4% and ≥9h
-15.3% vs 6.6% at 7-8h. Men: <6h 7.6% and ≥9h 11.5% vs 4.3% at 7-8h. The trough sits at
+15.4% vs 6.4% at 7-8h. Men: <6h 7.6% and ≥9h 11.9% vs 4.3% at 7-8h. The trough sits at
 the commonly recommended 7-8 hours for both, and women exceed men at every sleep duration.
 
 ## Physical activity, lifestyle, health
@@ -113,12 +116,12 @@ By sex (separate univariate models):
 
 | Predictor | Women OR | Women 95% CI | Men OR | Men 95% CI |
 |---|---|---|---|---|
-| Trouble sleeping (yes vs no) | 4.48 | 4.08-4.93 | 5.88 | 5.20-6.63 |
+| Trouble sleeping (yes vs no) | 4.49 | 4.06-4.97 | 5.83 | 5.11-6.64 |
 | Sleep hours (per hour) | 0.833 | 0.810-0.857 | 0.886 | 0.853-0.921 |
 | Physical activity (any active) | 0.603 | 0.546-0.665 | 0.526 | 0.457-0.604 |
 | Smoking not at all (vs daily) | 0.300 | 0.271-0.332 | 0.356 | 0.314-0.404 |
 | Education college+ (vs 9-11th) | 0.250 | 0.212-0.295 | 0.303 | 0.245-0.375 |
-| Poverty ratio (per unit) | 0.745 | 0.725-0.766 | 0.755 | 0.729-0.781 |
+| Poverty ratio (per unit) | 0.740 | 0.719-0.763 | 0.748 | 0.721-0.776 |
 | Condition count (per condition) | 1.380 | 1.341-1.421 | 1.407 | 1.358-1.458 |
 
 Respondents who did not complete the physical-activity block (all five GPAQ
@@ -134,16 +137,16 @@ separately for women and men (same 25-parameter predictor set, sex term removed)
 
 | Predictor | Women | Men |
 |---|---|---|
-| Told trouble sleeping | **3.51** (3.13-3.94) | **5.28** (4.57-6.10) |
-| Any physical activity | **0.71** (0.63-0.81) | **0.74** (0.63-0.88) |
-| Sleep hours (per hour) | 0.56 (0.50-0.64) | 0.64 (0.56-0.73) |
-| Condition count (per condition) | 1.24 (1.19-1.29) | 1.31 (1.24-1.38) |
+| Told trouble sleeping | **3.44** (3.04-3.89) | **5.18** (4.43-6.06) |
+| Any physical activity | **0.69** (0.61-0.79) | **0.74** (0.62-0.89) |
+| Sleep hours (per hour) | 0.54 (0.47-0.63) | 0.61 (0.53-0.71) |
+| Condition count (per condition) | 1.23 (1.17-1.29) | 1.33 (1.26-1.41) |
 | Poverty income ratio (per unit) | 0.85 (0.82-0.88) | 0.81 (0.78-0.85) |
 
 - **Trouble sleeping is the strongest adjusted association in both sexes**, and is
-  notably stronger in men (5.28 vs 3.51).
+  notably stronger in men (5.18 vs 3.44).
 - Sleep remains U-shaped in both sexes (the quadratic term is significant in both).
-- Physical activity is similarly protective in both sexes (0.71 vs 0.74).
+- Physical activity is similarly protective in both sexes (0.69 vs 0.74).
 - The deployed ML model therefore fits and dispatches to a separate model per sex.
 
 ## Interactions (separate models, one interaction each)

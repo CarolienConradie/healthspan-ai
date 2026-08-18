@@ -1,0 +1,41 @@
+# Source data and intermediates: the image ships only the processed parquet.
+data/raw
+data/interim
+data/external
+
+# Training-only artifacts. The API serves the sex-specific calibrated logistic
+# models; the tree ensembles are ~57 MB and are never loaded at runtime.
+artifacts/models/random_forest*.joblib
+artifacts/models/lightgbm*.joblib
+artifacts/models/logistic.joblib
+artifacts/models/logistic_calibrated.joblib
+artifacts/models/X_train.parquet
+artifacts/models/X_test.parquet
+artifacts/models/y_train.npy
+artifacts/models/*_test_prob.npy
+
+# Local environments and caches
+.venv
+venv
+node_modules
+app/frontend/node_modules
+app/frontend/dist
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+htmlcov
+.coverage
+
+# VCS / editor / OS
+.git
+.github
+.idea
+.vscode
+.DS_Store
+
+# Not needed in the API image
+notebooks
+tests
+docs

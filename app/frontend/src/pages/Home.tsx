@@ -41,7 +41,8 @@ export default function Home() {
           An explainable machine-learning platform exploring how sleep, physical
           activity, lifestyle, socioeconomic position and health relate to
           elevated depressive symptoms (PHQ-9 &ge; 10) among US adults, trained on
-          eight cycles of pooled public NHANES data (2005-2020). Women and men are
+          seven analytic cycles of pooled public NHANES data (2005 to March 2020).
+          Women and men are
           analysed and modelled as separate populations throughout. The Explorer
           also carries the 2021-2023 cycle as a reference-only surface, whose
           redesigned sleep and activity items are not comparable with earlier
