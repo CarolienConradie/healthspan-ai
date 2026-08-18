@@ -14,7 +14,7 @@ import json
 
 import pandas as pd
 
-from src.data import clean, download, merge
+from src.data import clean, download, medications, merge
 from src.data.files import (
     interim_file,
     missingness_report,
@@ -73,6 +73,21 @@ def build_dataset(force_download: bool = False) -> pd.DataFrame:
         frames.append(frame)
 
     pooled = merge.merge_cycles(cfg, frames)
+
+    # Prescription records are one row per medication, so they are classified
+    # and collapsed to a person-level indicator before joining. A left join
+    # leaves NaN for respondents absent from the prescription file, which is
+    # the honest encoding: not answering is not the same as answering "no".
+    meds = medications.build(list(cfg.cycles))
+    if not meds.empty:
+        pooled = pooled.merge(
+            meds[["SEQN", "antidepressant_use"]], on="SEQN", how="left"
+        )
+        log.info(
+            "Joined antidepressant use for %.1f%% of respondents",
+            100 * pooled["antidepressant_use"].notna().mean(),
+        )
+
     pooled.to_parquet(processed_dataset(), index=False)
     write_missingness_report(pooled)
     write_metadata(pooled, int(pooled["phq_score"].notna().sum()), cfg)

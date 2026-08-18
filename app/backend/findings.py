@@ -48,9 +48,15 @@ def _cache_key() -> tuple[int, ...]:
         model_artifacts_dir() / "metrics.json",
         model_artifacts_dir() / "temporal_metrics.json",
         model_artifacts_dir() / "sex_models_metrics.json",
+        reports_dir() / "eda" / "treatment_gap.json",
         *(reports_dir() / "eda" / f"adjusted_model_{s.lower()}.csv" for s in SEXES),
     ]
     return tuple(int(p.stat().st_mtime_ns) if p.exists() else 0 for p in paths)
+
+
+def _read_report(name: str) -> dict:
+    path = reports_dir() / "eda" / name
+    return json.loads(path.read_text()) if path.exists() else {}
 
 
 def _read_json(name: str) -> dict:
@@ -178,6 +184,7 @@ def _build(version: tuple) -> dict:
             }
             for name, block in temporal_models.items()
         },
+        "treatment_gap": _read_report("treatment_gap.json"),
         "deployed": {
             sex.lower(): {
                 "roc_auc": round(sex_models[sex]["roc_auc"], 3),

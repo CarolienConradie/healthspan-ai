@@ -1,0 +1,20 @@
+stratum,group,n,coverage,ci_low,ci_high,suppressed
+pir_bin,<1.0,1084,31.3,27.0,35.6,False
+pir_bin,1.0-1.99,955,39.4,34.9,44.0,False
+pir_bin,2.0-2.99,383,34.3,28.3,40.3,False
+pir_bin,3.0-3.99,195,45.3,38.7,51.9,False
+pir_bin,>=4.0,320,45.4,38.4,52.4,False
+health_insurance,Covered,2486,43.8,40.9,46.8,False
+health_insurance,Not covered,822,15.4,12.2,18.5,False
+sex,Female,2105,41.2,38.1,44.3,False
+sex,Male,1207,30.8,27.1,34.4,False
+race_ethnicity,Mexican American,483,21.5,17.4,25.6,False
+race_ethnicity,Non-Hispanic Black,768,24.9,22.0,27.7,False
+race_ethnicity,Non-Hispanic White,1368,44.3,40.9,47.7,False
+race_ethnicity,Other Hispanic,436,24.1,20.4,27.9,False
+race_ethnicity,Other Race (incl. Multi-racial),257,33.1,26.7,39.5,False
+education,9-11th grade,683,33.3,29.0,37.5,False
+education,College graduate or above,339,39.0,32.4,45.7,False
+education,High school graduate/GED,819,38.1,33.1,43.2,False
+education,Less than 9th grade,468,24.2,19.4,29.0,False
+education,Some college or AA degree,1000,41.6,37.8,45.4,False

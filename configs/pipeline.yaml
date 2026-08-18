@@ -80,6 +80,7 @@ components:
   ocq: OCQ
   hiq: HIQ
   crp: CRP
+  rxq: RXQ_RX
 
 # Components restricted to specific cycles (publicly released files only).
 # Grip strength (MGX) was only collected in 2011-2012 and 2013-2014;
@@ -106,6 +107,15 @@ component_cycles:
     - "2021-2023"
 
 # Verified download endpoint (returns HTTP 200 for .XPT, case-insensitive extension).
+# Cross-cycle reference files, downloaded once into data/external/ rather than
+# per cycle. The Multum drug classification maps a drug ID to its therapeutic
+# categories and is published as one file covering 1988-2020.
+reference_files:
+  drug_classification:
+    file: RXQ_DRUG
+    year: 1988
+    description: "Multum therapeutic categories per drug ID (NHANES 1988-2020)"
+
 base_url: "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/{year}/DataFiles/{file}.XPT"
 
 # Directory layout (relative to repo root unless overridden via env DATA_DIR).

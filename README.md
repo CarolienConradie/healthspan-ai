@@ -43,6 +43,7 @@ diagnosis.**
 | **Data integrity** | Caught and documented an NHANES file-overlap trap that silently double-counts 5,569 respondents |
 | **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, and a temporal holdout against an unseen survey wave |
 | **Sensitivity analysis** | E-values quantifying how strong unmeasured confounding would need to be, and multiple imputation showing the results survive the dropped respondents |
+| **Treatment access** | Prescription records linked to symptom status, showing who with elevated symptoms actually receives treatment |
 | **Communicating uncertainty** | Factors ranked by effect size *with their fragility attached*, so the associations that would collapse under weak confounding are as visible as the ones that hold |
 | **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
 | **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
@@ -95,6 +96,11 @@ split, so pooled and sex-specific models are directly comparable.
   robust — it would take an unmeasured confounder of RR 2.9 to explain away.
 - **Being uninsured** carries higher odds even after adjusting for income and
   education (OR 1.20 women / 1.37 men), so this is access, not just poverty.
+- **62.5% of adults with elevated symptoms report no antidepressant**, and
+  coverage runs opposite to burden: 43.8% of insured against **15.4% of
+  uninsured**, and 44.3% of Non-Hispanic White adults against 21.5% of
+  Mexican American adults. The groups with the highest prevalence have the
+  lowest treatment rates.
 - The associations that would collapse under *weak* confounding — sitting
   time, BMI, physical activity — are close to what everyday health advice
   emphasises most. That is not evidence they do not matter; it is evidence
@@ -164,6 +170,7 @@ healthspan-build          # download + validate + clean + merge all cycles
 healthspan-eda            # weighted EDA tables and charts
 healthspan-stats          # design-based prevalence, ORs, interactions, E-values
 healthspan-sensitivity    # multiple imputation vs complete case
+healthspan-treatment-gap  # who with elevated symptoms receives treatment
 ```
 
 ### 3. Train and evaluate

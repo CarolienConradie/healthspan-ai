@@ -2,6 +2,7 @@ import { Card, State, useFetch } from "../components";
 import { api } from "../lib/api";
 import { axisCeiling, categoryPositions, linearScale, logScale } from "../lib/scales";
 import type {
+  CoverageRow,
   Effect,
   Findings,
   GroupPrevalence,
@@ -263,6 +264,64 @@ function FactorRanking({ factors }: { factors: RankedFactor[] }) {
   );
 }
 
+/* ------------------------------------------------------------ treatment gap */
+
+const STRATUM_LABEL: Record<string, string> = {
+  health_insurance: "Health insurance",
+  pir_bin: "Income-to-poverty ratio",
+  race_ethnicity: "Race / ethnicity",
+  education: "Education",
+  sex: "Sex",
+};
+
+/**
+ * Treatment coverage per subgroup, drawn as a track with the interval on it.
+ *
+ * Bars would invite reading the gaps as precise; these are survey estimates on
+ * subgroups of a few hundred, so the interval is drawn at the same weight as
+ * the point.
+ */
+function CoverageBars({ rows }: { rows: CoverageRow[] }) {
+  return (
+    <div className="space-y-2">
+      {rows.map((row) => {
+        if (row.suppressed) {
+          return (
+            <div key={row.group} className="flex items-baseline gap-3 text-xs text-slate-400">
+              <span className="w-40 shrink-0">{row.group}</span>
+              <span>too few respondents to estimate (n={row.n})</span>
+            </div>
+          );
+        }
+        const coverage = row.coverage ?? 0;
+        return (
+          <div key={row.group} className="flex items-center gap-3">
+            <span className="w-40 shrink-0 text-xs text-ink-900">{row.group}</span>
+            <div className="relative h-4 flex-1">
+              <div className="absolute inset-y-1.5 w-full rounded bg-slate-100" />
+              <div
+                className="absolute inset-y-1.5 rounded bg-sky-600"
+                style={{ width: `${coverage}%` }}
+              />
+              <div
+                className="absolute inset-y-0 border-l border-r border-ink-900/60"
+                style={{
+                  left: `${row.ci_low ?? coverage}%`,
+                  width: `${(row.ci_high ?? coverage) - (row.ci_low ?? coverage)}%`,
+                }}
+                aria-hidden="true"
+              />
+            </div>
+            <span className="w-16 shrink-0 text-right text-xs tabular-nums text-ink-900">
+              {coverage.toFixed(1)}%
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------- helpers */
 
 function Legend() {
@@ -358,6 +417,52 @@ export default function Research() {
               />
             </div>
           </Card>
+
+          {f.treatment_gap?.n_symptomatic > 0 && (
+            <Card title="Who actually gets treated">
+              <p className="text-sm leading-relaxed text-ink-500">
+                Of the{" "}
+                {f.treatment_gap.n_symptomatic.toLocaleString()} adults in this
+                sample with elevated symptoms,{" "}
+                <strong className="text-ink-900">
+                  {f.treatment_gap.untreated_share}%
+                </strong>{" "}
+                report no antidepressant. Coverage is not distributed the way the
+                burden is &mdash; the groups with the highest prevalence have the
+                lowest treatment rates.
+              </p>
+
+              {f.treatment_gap.widest_disparity?.stratum && (
+                <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50/60 p-3">
+                  <p className="text-xs leading-relaxed text-rose-900">
+                    <span className="font-semibold">The compounding part.</span>{" "}
+                    Uninsured adults with elevated symptoms are treated at{" "}
+                    {f.treatment_gap.widest_disparity.lowest?.coverage}% against{" "}
+                    {f.treatment_gap.widest_disparity.highest?.coverage}% for the
+                    insured &mdash; a {f.treatment_gap.widest_disparity.spread}
+                    -point gap, on top of already higher prevalence.
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-4 space-y-5">
+                {Object.entries(f.treatment_gap.strata).map(([stratum, rows]) => (
+                  <div key={stratum}>
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      {STRATUM_LABEL[stratum] ?? stratum}
+                    </h3>
+                    <CoverageBars rows={rows} />
+                  </div>
+                ))}
+              </div>
+
+              <p className="mt-4 text-xs leading-relaxed text-ink-500">
+                {f.treatment_gap.caveat} Nothing here implies anyone should be
+                medicated; the finding is about unequal access among people with
+                comparable symptoms.
+              </p>
+            </Card>
+          )}
 
           <Card title="What actually moves the needle">
             <p className="text-sm leading-relaxed text-ink-500">

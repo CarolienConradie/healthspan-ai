@@ -294,4 +294,31 @@ export interface Findings {
   delong: Record<string, DelongResult>;
   temporal: Record<string, { roc_auc: number; drop: number }>;
   deployed: Record<string, { roc_auc: number; calibration: string }>;
+  treatment_gap: TreatmentGap;
+}
+
+export interface CoverageRow {
+  group: string;
+  n: number;
+  coverage?: number;
+  ci_low?: number;
+  ci_high?: number;
+  suppressed: boolean;
+}
+
+export interface TreatmentGap {
+  n_symptomatic: number;
+  coverage_all_adults: number;
+  coverage_symptomatic: number;
+  coverage_symptomatic_ci: [number, number];
+  coverage_not_symptomatic: number;
+  untreated_share: number;
+  widest_disparity: {
+    stratum: string | null;
+    spread: number;
+    highest?: CoverageRow;
+    lowest?: CoverageRow;
+  };
+  strata: Record<string, CoverageRow[]>;
+  caveat: string;
 }
