@@ -254,6 +254,27 @@ export interface FindingsModel {
   threshold: number;
 }
 
+export interface RankedEstimate {
+  or: number;
+  lo: number;
+  hi: number;
+  p: number;
+  e_value: number;
+  significant: boolean;
+}
+
+export interface RankedFactor {
+  term: string;
+  label: string;
+  category: "structural" | "behavioural" | "clinical";
+  note: string;
+  female?: RankedEstimate;
+  male?: RankedEstimate;
+  magnitude: number;
+  min_e_value: number;
+  rank: number;
+}
+
 export interface Findings {
   headline: {
     n_respondents: number;
@@ -265,6 +286,8 @@ export interface Findings {
     years: number;
   };
   effects: Effect[];
+  ranking: RankedFactor[];
+  categories: Record<string, { mean_magnitude: number; max_magnitude: number; n_factors: number }>;
   sleep: GroupPrevalence[];
   income: GroupPrevalence[];
   models: FindingsModel[];

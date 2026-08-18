@@ -32,6 +32,7 @@ COMPLETE_PREDICTORS = [
     "bmi",
     "diabetes_status",
     "condition_count",
+    "health_insurance",
 ]
 
 
@@ -124,12 +125,23 @@ def adjusted_model(df: pd.DataFrame, include_sex: bool = True) -> tuple[smf.logi
 
     ``include_sex=False`` drops the sex term (used for sex-stratified fits where
     sex is constant within a subset).
+
+    Health insurance is adjusted for as a marker of access to care, distinct
+    from income even though the two are correlated.
+
+    Labour-force status is deliberately *excluded* despite showing the steepest
+    univariate gradient in the dataset (11.1% not working vs 3.5% working, in
+    men). Depression causes job loss at least as readily as job loss causes
+    depression, so conditioning on employment would absorb variance that
+    belongs to the exposures of interest and invite a causal reading the design
+    cannot support. It is reported descriptively instead — see
+    ``reports/eda/prevalence_table.csv``.
     """
     sex_term = "+ C(sex)" if include_sex else ""
     formula = (
         f"{OUTCOME} ~ "
         f"age_years + np.power(age_years, 2){sex_term} + C(race_ethnicity) + "
-        "C(education) + poverty_income_ratio + "
+        "C(education) + poverty_income_ratio + C(health_insurance) + "
         "sleep_hours + np.power(sleep_hours, 2) + C(told_trouble_sleeping) + "
         "pa_any_active + sedentary_minutes + "
         "C(smoking_status) + drinking_frequency + "

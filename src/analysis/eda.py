@@ -38,6 +38,8 @@ GROUP_VARIABLES = [
     "diabetes_status",
     "bmi_bin",
     "condition_count",
+    "health_insurance",
+    "labor_force_status",
 ]
 
 CONTINUOUS_BY_OUTCOME = [

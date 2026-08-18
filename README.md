@@ -43,6 +43,7 @@ diagnosis.**
 | **Data integrity** | Caught and documented an NHANES file-overlap trap that silently double-counts 5,569 respondents |
 | **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, and a temporal holdout against an unseen survey wave |
 | **Sensitivity analysis** | E-values quantifying how strong unmeasured confounding would need to be, and multiple imputation showing the results survive the dropped respondents |
+| **Communicating uncertainty** | Factors ranked by effect size *with their fragility attached*, so the associations that would collapse under weak confounding are as visible as the ones that hold |
 | **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
 | **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
 | **Fairness** | Subgroup performance across 34 strata, published rather than assumed, with harms documented |
@@ -90,7 +91,14 @@ split, so pooled and sex-specific models are directly comparable.
 - Weighted prevalence of elevated depressive symptoms: **7.8%** (CI 7.43–8.14);
   women **9.8%** vs men **5.7%**.
 - Being told by a doctor you have trouble sleeping is the strongest adjusted
-  association in both sexes (**women OR 3.44, men OR 5.18**).
+  association in both sexes (**women OR 3.44, men OR 5.18**), and the most
+  robust — it would take an unmeasured confounder of RR 2.9 to explain away.
+- **Being uninsured** carries higher odds even after adjusting for income and
+  education (OR 1.20 women / 1.37 men), so this is access, not just poverty.
+- The associations that would collapse under *weak* confounding — sitting
+  time, BMI, physical activity — are close to what everyday health advice
+  emphasises most. That is not evidence they do not matter; it is evidence
+  this data cannot establish that they do.
 - Income is the next-strongest driver (adjusted OR per PIR unit: 0.84 women /
   0.82 men) — prevalence is several times higher below the poverty line.
 - Each extra chronic condition: adjusted OR 1.23 (women) / 1.33 (men).

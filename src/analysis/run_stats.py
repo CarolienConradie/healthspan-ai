@@ -39,6 +39,8 @@ UNIVARIATE_PREDICTORS = [
     "bmi",
     "diabetes_status",
     "condition_count",
+    "health_insurance",
+    "labor_force_status",
 ]
 
 

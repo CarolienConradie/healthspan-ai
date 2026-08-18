@@ -1,7 +1,13 @@
 import { Card, State, useFetch } from "../components";
 import { api } from "../lib/api";
 import { axisCeiling, categoryPositions, linearScale, logScale } from "../lib/scales";
-import type { Effect, Findings, GroupPrevalence, ResearchFigure } from "../lib/types";
+import type {
+  Effect,
+  Findings,
+  GroupPrevalence,
+  RankedFactor,
+  ResearchFigure,
+} from "../lib/types";
 
 // Colour encodes sex, consistently across every chart on this page. Direction
 // of effect is already carried by position relative to the null line, so using
@@ -188,6 +194,75 @@ function PrevalenceCurve({ data, label }: { data: GroupPrevalence[]; label: stri
   );
 }
 
+/* -------------------------------------------------------------- factor ranking */
+
+const CATEGORY_STYLE: Record<string, { dot: string; label: string }> = {
+  clinical: { dot: "#7c3aed", label: "Clinical" },
+  structural: { dot: "#0369a1", label: "Structural" },
+  behavioural: { dot: "#b45309", label: "Behavioural" },
+};
+
+/** Robustness bands. An E-value near 1 means a weak confounder would suffice. */
+function robustness(eValue: number): { text: string; className: string } {
+  if (eValue >= 1.5) return { text: "robust", className: "text-emerald-700" };
+  if (eValue >= 1.25) return { text: "moderate", className: "text-amber-700" };
+  return { text: "fragile", className: "text-rose-700" };
+}
+
+/**
+ * Factors ordered by effect size, with the strength of confounding that would
+ * explain each away shown alongside.
+ *
+ * Effect size alone would be its own kind of overclaiming, which is the thing
+ * this section exists to push back on. Two factors with the same odds ratio are
+ * not equally believable if one collapses under a confounder of 1.03 and the
+ * other needs 2.86.
+ */
+function FactorRanking({ factors }: { factors: RankedFactor[] }) {
+  const widest = Math.max(...factors.map((f) => f.magnitude));
+
+  return (
+    <div className="space-y-3">
+      {factors.map((factor) => {
+        const width = (factor.magnitude / widest) * 100;
+        const band = robustness(factor.min_e_value);
+        const style = CATEGORY_STYLE[factor.category];
+        return (
+          <div key={factor.term}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="flex items-center gap-2">
+                <span
+                  className="inline-block h-2 w-2 shrink-0 rounded-full"
+                  style={{ background: style?.dot }}
+                  aria-hidden="true"
+                />
+                <span className="text-ink-900">{factor.label}</span>
+              </span>
+              <span className="shrink-0 tabular-nums text-xs text-slate-500">
+                {factor.female && `W ${factor.female.or.toFixed(2)}`}
+                {factor.female && factor.male && " · "}
+                {factor.male && `M ${factor.male.or.toFixed(2)}`}
+              </span>
+            </div>
+            <div className="mt-1 flex items-center gap-3">
+              <div className="h-1.5 flex-1 overflow-hidden rounded bg-slate-100">
+                <div
+                  className="h-full rounded"
+                  style={{ width: `${width}%`, background: style?.dot }}
+                />
+              </div>
+              <span className={`w-28 shrink-0 text-right text-xs ${band.className}`}>
+                E={factor.min_e_value.toFixed(2)} {band.text}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">{factor.note}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------- helpers */
 
 function Legend() {
@@ -281,6 +356,41 @@ export default function Research() {
                 label="Deployed ROC-AUC"
                 hint="women / men"
               />
+            </div>
+          </Card>
+
+          <Card title="What actually moves the needle">
+            <p className="text-sm leading-relaxed text-ink-500">
+              Every factor in the adjusted models, ordered by effect size, with
+              the strength of unmeasured confounding that would explain each one
+              away. The second number is the one usually missing from health
+              advice: an association is only as useful as it is robust.
+            </p>
+            <div className="mt-4">
+              <FactorRanking factors={f.ranking} />
+            </div>
+            <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-600">
+              {Object.entries(CATEGORY_STYLE).map(([key, style]) => (
+                <span key={key} className="flex items-center gap-1.5">
+                  <span
+                    className="inline-block h-2.5 w-2.5 rounded-full"
+                    style={{ background: style.dot }}
+                  />
+                  {style.label}
+                </span>
+              ))}
+              <span>W / M = odds ratio for women / men</span>
+            </div>
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+              <p className="text-xs leading-relaxed text-amber-900">
+                <span className="font-semibold">The uncomfortable part.</span>{" "}
+                The associations that hold up best are a diagnosed sleep problem,
+                not smoking, sleep duration and education. The ones that would
+                collapse under weak confounding &mdash; sitting time, BMI, and
+                physical activity &mdash; are close to what everyday advice
+                emphasises most. That is not evidence those things do not
+                matter; it is evidence this data cannot establish that they do.
+              </p>
             </div>
           </Card>
 

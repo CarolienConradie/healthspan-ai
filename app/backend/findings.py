@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from src.analysis.eda import OUTCOME, add_bins, complete_case_outcome, weighted_proportion
+from src.analysis.ranking import build_ranking, category_summary
 from src.data.files import processed_dataset
 from src.utils.config import config_path, get_config
 from src.utils.paths import model_artifacts_dir, reports_dir
@@ -146,10 +147,26 @@ def _build(version: tuple) -> dict:
             }
         )
 
+    # Factor ranking with fragility attached. Built here rather than in the
+    # pipeline so it always reflects the current adjusted models.
+    ranking_tables = {}
+    for sex in SEXES:
+        path = reports_dir() / "eda" / f"adjusted_model_{sex.lower()}.csv"
+        if path.exists():
+            ranking_tables[sex] = pd.read_csv(path)
+    if ranking_tables:
+        ranked = build_ranking(ranking_tables)
+        ranking = ranked.to_dict("records")
+        categories = category_summary(ranked)
+    else:
+        ranking, categories = [], {}
+
     temporal_models = temporal.get("models", {})
     return {
         "headline": headline,
         "effects": _effects(),
+        "ranking": ranking,
+        "categories": categories,
         "sleep": _by_group(df, "sleep_bin", SLEEP_ORDER),
         "income": _by_group(df, "pir_bin", PIR_ORDER),
         "models": models,
