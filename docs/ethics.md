@@ -19,8 +19,13 @@ not be used for clinical diagnosis or screening, treatment or referral
 decisions, insurance underwriting or pricing, employment or admissions
 screening, or any other consequential decision about a person.
 
-The application never outputs a diagnosis. It returns an estimated probability
-derived from population averages, always paired with a disclaimer.
+The application never outputs a diagnosis. The what-if page runs the model on
+profiles the visitor constructs, and is deliberately framed as a demonstration
+of the model's mechanism rather than an assessment: it leads with which factors
+moved the output and where the profile sits among survey respondents, not with
+a personal verdict. At the screening cut-off the model flags roughly 366 people
+per 1,000 to find 63 with elevated symptoms — five of every six flagged do not
+have them, which is why it is presented as an illustration and not a test.
 
 ## 2. What the outcome actually measures
 

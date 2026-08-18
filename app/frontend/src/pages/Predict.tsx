@@ -39,6 +39,33 @@ const DEFAULTS: Record<string, number | string> = {
   diastolic_bp: 80,
 };
 
+/**
+ * Where a profile sits in the population, drawn as a position on a track.
+ *
+ * The point of this page is comparison, not a personal number: a bare
+ * probability invites the reader to treat it as a verdict, whereas a position
+ * among real respondents reads as what it is — a location in a distribution.
+ */
+function PercentileBar({ percentile }: { percentile: number }) {
+  const clamped = Math.max(0, Math.min(100, percentile));
+  return (
+    <div className="mt-3">
+      <div className="relative h-2 rounded-full bg-gradient-to-r from-emerald-200 via-amber-200 to-rose-300">
+        <div
+          className="absolute -top-1 h-4 w-1 rounded-full bg-ink-900"
+          style={{ left: `calc(${clamped}% - 2px)` }}
+          aria-hidden="true"
+        />
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+        <span>lowest risk in sample</span>
+        <span>median</span>
+        <span>highest</span>
+      </div>
+    </div>
+  );
+}
+
 function featureLabel(name: string): string {
   const clean = name.replace(/^(num|bin|cat)__/, "").replace(/_/g, " ");
   return clean;
@@ -109,12 +136,13 @@ export default function Predict() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <Card title="Synthetic profile">
+      <Card title="Build a profile">
         {personas.length > 0 && (
           <div className="mb-4">
             <p className="text-xs text-slate-500 mb-2">
-              Start from an example, then adjust any field. These are synthetic
-              archetypes built from population distributions, not real people.
+              Start from an example, then change anything you like. These are
+              synthetic archetypes built from population distributions, not real
+              people — and neither is the profile you build.
             </p>
             <div className="flex flex-wrap gap-2">
               {personas.map((persona) => (
@@ -216,33 +244,63 @@ export default function Predict() {
             disabled={busy}
             className="w-full bg-brand text-white rounded px-4 py-2 font-medium hover:bg-brand-dark disabled:opacity-50"
           >
-            {busy ? "Estimating…" : "Estimate likelihood"}
+            {busy ? "Running the model…" : "Run the model on this profile"}
           </button>
         </form>
       </Card>
 
       <div className="space-y-4">
-        <Card title="Result">
+        <Card title="How the model responds">
           <p className="text-xs text-slate-500 mb-3">
-            Predictions use a separate model trained on the selected sex (women
-            and men are treated differently).
+            This is a demonstration of what the model has learned from
+            population data, not an assessment of any person. Change a field and
+            watch which factors move, and by how much.
           </p>
           {error && <Alert kind="error">{error}</Alert>}
           {result ? (
             <>
-              <p className="text-sm text-slate-500">Estimated likelihood</p>
-              <p
-                className={`text-4xl font-bold ${
-                  result.probability >= 0.5 ? "text-red-600" : "text-brand"
-                }`}
-              >
-                {(result.probability * 100).toFixed(1)}%
-              </p>
-              <p className="text-sm text-slate-600 mt-1">
-                {result.predicted_elevated
-                  ? "Above the 50% threshold used by the model."
-                  : "Below the 50% threshold used by the model."}
-              </p>
+              <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 p-4">
+                <p className="text-xs uppercase tracking-wide text-slate-500">
+                  Where this profile sits
+                </p>
+                <p className="mt-1 text-sm text-ink-900">
+                  Higher than{" "}
+                  <span className="text-2xl font-semibold tabular-nums">
+                    {result.percentile.toFixed(0)}%
+                  </span>{" "}
+                  of {form.sex === "Male" ? "men" : "women"} in the held-out
+                  survey sample.
+                </p>
+                <PercentileBar percentile={result.percentile} />
+                <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                  The model puts this profile at{" "}
+                  <span className="font-mono">
+                    {(result.probability * 100).toFixed(1)}%
+                  </span>
+                  , against a median of{" "}
+                  <span className="font-mono">
+                    {(result.population_median * 100).toFixed(1)}%
+                  </span>{" "}
+                  for the same sex. A probability on its own is hard to read,
+                  which is why the comparison is shown rather than the number
+                  alone.
+                </p>
+              </div>
+
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+                <p className="text-xs leading-relaxed text-amber-900">
+                  <span className="font-semibold">What this number is not.</span>{" "}
+                  At the screening cut-off of{" "}
+                  <span className="font-mono">
+                    {(result.screening_threshold * 100).toFixed(1)}%
+                  </span>
+                  , the model flags about 366 people per 1,000 to find 63 who
+                  have elevated symptoms — five of every six flagged do not.
+                  It is not a test, and it cannot tell you anything about an
+                  individual.
+                </p>
+              </div>
+
               <Alert kind="info">
                 <span className="font-medium">Disclaimer: </span>
                 {result.disclaimer}
@@ -250,17 +308,19 @@ export default function Predict() {
             </>
           ) : (
             <p className="text-sm text-slate-500">
-              Fill in the profile and estimate the likelihood to see an
-              explanation.
+              Pick an example profile above, or edit any field, then run the
+              model to see which factors drive its output.
             </p>
           )}
         </Card>
 
         {result && (
-          <Card title="What drives this estimate?">
+          <Card title="Which factors moved the output">
             <p className="text-xs text-slate-500 mb-2">
-              Per-feature log-odds contributions from the logistic model. Positive
-              pushes the likelihood up; negative pushes it down.
+              Per-feature log-odds contributions from the logistic model, via
+              SHAP. This is the part worth reading: it shows what the model
+              actually keys on, and it is the same mechanism behind the
+              population findings on the Research page.
             </p>
             <div className="space-y-2">
               {result.explanation.slice(0, 12).map((item, i) => {

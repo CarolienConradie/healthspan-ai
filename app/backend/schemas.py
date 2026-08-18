@@ -132,3 +132,8 @@ class PredictResponse(BaseModel):
     predicted_elevated: bool
     explanation: list[ExplanationItem]
     disclaimer: str
+    # Population context. A probability alone is not interpretable; these place
+    # the profile among the held-out survey respondents of the same sex.
+    percentile: float
+    population_median: float
+    screening_threshold: float

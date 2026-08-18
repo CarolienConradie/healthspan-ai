@@ -156,11 +156,20 @@ def predict(profile: ProfileInput) -> PredictResponse:
                 "hint": "Run `healthspan-train` then `healthspan-sex-models`.",
             },
         ) from exc
+    sex = profile.sex.lower()
+    reference = inference.reference_distribution(sex, inference._model_key())
+    threshold = inference.screening_threshold(sex)
     return PredictResponse(
         probability=probability,
-        predicted_elevated=probability >= 0.5,
+        # Compared against the tuned screening threshold, not 0.5. At ~9%
+        # prevalence a 0.5 cut-off flags almost nobody, so reporting against it
+        # told the reader nothing.
+        predicted_elevated=probability >= threshold,
         explanation=explanation,
         disclaimer=inference.DISCLAIMER,
+        percentile=inference.percentile_of(probability, sex),
+        population_median=reference["median"],
+        screening_threshold=threshold,
     )
 
 

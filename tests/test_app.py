@@ -174,3 +174,43 @@ def test_ready_reports_missing_artifacts(tmp_path, monkeypatch):
     monkeypatch.delenv("ARTIFACTS_DIR")
     importlib.reload(paths)
     importlib.reload(main_module)
+
+
+@requires_artifacts
+def test_explanation_is_one_row_per_variable(client):
+    """One-hot dummies must be collapsed back to the question a reader knows.
+
+    Reported per encoded column, a profile answering "Yes" also shows a
+    contribution for the *No* dummy — two rows for one question, often with the
+    same sign. Aggregating is what makes the explanation readable, and because
+    the model is additive in log-odds the parts must still sum to the whole.
+    """
+    body = client.post("/api/predict", json={"sex": "Female"}).json()
+    features = [item["feature"] for item in body["explanation"]]
+
+    assert len(features) == len(set(features)), "a variable appears twice"
+    assert not any("__" in f for f in features), "encoded column leaked through"
+    assert "told_trouble_sleeping" in features
+
+
+@requires_artifacts
+def test_explanation_preserves_additivity(client):
+    """Aggregated contributions must sum to the unaggregated total."""
+    from app.backend import inference
+    from app.backend.schemas import ProfileInput
+
+    profile = ProfileInput(sex="Female", sleep_hours=5, told_trouble_sleeping="Yes")
+    aggregated = sum(i["contribution"] for i in inference.explain(profile))
+    encoded = sum(i["contribution"] for i in inference._explain_encoded(profile))
+    assert aggregated == pytest.approx(encoded, abs=1e-9)
+
+
+@requires_artifacts
+def test_prediction_carries_population_context(client):
+    """A bare probability is not interpretable; the response must locate it."""
+    body = client.post("/api/predict", json={"sex": "Female"}).json()
+
+    assert 0 <= body["percentile"] <= 100
+    assert 0 < body["population_median"] < 1
+    # The screening cut-off is tuned, and at ~9% prevalence it is far below 0.5.
+    assert body["screening_threshold"] < 0.5

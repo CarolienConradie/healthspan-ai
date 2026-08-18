@@ -120,6 +120,12 @@ export interface PredictResponse {
   predicted_elevated: boolean;
   explanation: ExplanationItem[];
   disclaimer: string;
+  /** Share of held-out respondents of the same sex with a lower predicted risk. */
+  percentile: number;
+  /** Median predicted risk for that sex, so the number has a reference point. */
+  population_median: number;
+  /** The tuned screening cut-off actually used, not 0.5. */
+  screening_threshold: number;
 }
 
 export interface ResearchFigure {

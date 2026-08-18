@@ -14,7 +14,7 @@ const LINKS = [
   { to: "/explorer", label: "Explorer" },
   { to: "/models", label: "Models" },
   { to: "/fairness", label: "Fairness" },
-  { to: "/predict", label: "Predict" },
+  { to: "/predict", label: "What-if" },
   { to: "/research", label: "Research" },
   { to: "/methodology", label: "Methodology" },
   { to: "/ethics", label: "Ethics" },

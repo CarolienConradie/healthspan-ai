@@ -10,6 +10,7 @@ are additive log-odds units.
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
 
@@ -112,6 +113,51 @@ def profile_to_frame(p: ProfileInput) -> pd.DataFrame:
     return build_features(pd.DataFrame([row]))
 
 
+@lru_cache(maxsize=2)
+def reference_distribution(sex: str, version: tuple) -> dict:
+    """Where this sex's predicted risks actually sit, from the held-out set.
+
+    A probability on its own is close to meaningless to a reader: 15% sounds
+    alarming until you know the population median. Returning the distribution
+    lets the page place a profile among real survey respondents instead of
+    asking anyone to interpret a bare number.
+    """
+    probs = np.load(ARTIFACT_DIR / f"logistic_{sex}_calibrated_test_prob.npy")
+    percentiles = {
+        str(q): float(np.percentile(probs, q)) for q in (5, 25, 50, 75, 90, 95, 99)
+    }
+    return {
+        "n": int(probs.size),
+        "median": float(np.median(probs)),
+        "mean": float(probs.mean()),
+        "percentiles": percentiles,
+        "values": sorted(float(v) for v in probs),
+    }
+
+
+def percentile_of(probability: float, sex: str) -> float:
+    """Share of held-out respondents of this sex with a lower predicted risk."""
+    values = reference_distribution(sex, _model_key())["values"]
+    return 100.0 * float(np.searchsorted(values, probability) / len(values))
+
+
+@lru_cache(maxsize=2)
+def screening_threshold(sex: str) -> float:
+    """The tuned screening cut-off for this sex, from the evaluation artifacts.
+
+    Falls back to the pooled logistic threshold, and finally to 0.5, so a
+    partially built artifact set still yields a usable answer.
+    """
+    path = ARTIFACT_DIR / "metrics.json"
+    if path.exists():
+        metrics = json.loads(path.read_text())
+        block = metrics.get("logistic", {}).get("operating_points", {})
+        chosen = block.get("target_sensitivity", {}).get("threshold")
+        if chosen is not None:
+            return float(chosen)
+    return 0.5
+
+
 def predict(p: ProfileInput) -> float:
     frame = profile_to_frame(p)
     return float(load_pipeline(_sex(p), _model_key()).predict_proba(frame)[0, 1])
@@ -134,7 +180,59 @@ def _load_explainer(sex: str, version: tuple):
     return explainer, pre, pre.get_feature_names_out()
 
 
+def _source_variable(encoded_name: str) -> str:
+    """Map an encoded column back to the variable a reader recognises.
+
+    One-hot encoding splits a categorical into one column per level, and SHAP
+    attributes to each column separately. Reported raw, a profile that answered
+    "Yes" shows a contribution for the *No* dummy as well — two rows for one
+    question, often with the same sign, which reads as nonsense. Collapsing to
+    the source variable gives the quantity a reader actually wants: how much
+    this question moved the output.
+    """
+    label = encoded_name.split("__", 1)[-1]
+    for column in _CAT_COLS:
+        if label == column or label.startswith(f"{column}_"):
+            return column
+    return label
+
+
 def explain(p: ProfileInput) -> list[dict]:
+    """Per-variable log-odds contributions, aggregated from the encoded features."""
+    explainer, pre, names = _load_explainer(_sex(p), _model_key())
+    frame = profile_to_frame(p)
+    values = explainer.shap_values(pre.transform(frame))[0]
+
+    # Sum the encoded columns belonging to each source variable. The model is
+    # additive in log-odds, so the parts sum to the variable's total effect.
+    totals: dict[str, float] = {}
+    for name, value in zip(names, values, strict=False):
+        variable = _source_variable(name)
+        totals[variable] = totals.get(variable, 0.0) + float(value)
+
+    ordered = sorted(totals.items(), key=lambda kv: -abs(kv[1]))
+    return [
+        {
+            "feature": variable,
+            "value": _display_value(variable, p, frame),
+            "contribution": contribution,
+        }
+        for variable, contribution in ordered
+    ]
+
+
+def _display_value(variable: str, profile: ProfileInput, frame: pd.DataFrame):
+    """The profile's own value for a variable, for display beside its effect."""
+    if hasattr(profile, variable):
+        return getattr(profile, variable)
+    if variable in frame.columns:
+        value = frame[variable].iloc[0]
+        return None if pd.isna(value) else value
+    return None
+
+
+def _explain_encoded(p: ProfileInput) -> list[dict]:
+    """Unaggregated per-encoded-column contributions, kept for debugging."""
     explainer, pre, names = _load_explainer(_sex(p), _model_key())
     frame = profile_to_frame(p)
     values = explainer.shap_values(pre.transform(frame))[0]
