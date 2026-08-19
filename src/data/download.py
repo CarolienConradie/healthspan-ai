@@ -20,7 +20,7 @@ import requests
 from src.data.files import manifest_path
 from src.utils.config import ProjectConfig, get_config
 from src.utils.logging import get_logger
-from src.utils.paths import raw_dir
+from src.utils.paths import external_dir, raw_dir
 
 log = get_logger(__name__)
 
@@ -73,6 +73,43 @@ def download_file(
     raise ConnectionError(f"Failed to download {url}: {last_err}") from last_err
 
 
+def download_reference_files(
+    cfg: ProjectConfig, manifest: dict, skip_existing: bool = True
+) -> dict:
+    """Fetch cross-cycle reference files into data/external/.
+
+    These are published once for all cycles rather than per cycle — the Multum
+    drug classification covers 1988-2020 in a single file — so they do not fit
+    the per-cycle loop. Without them the pipeline still runs but silently loses
+    a derived variable, which is why they are downloaded here rather than left
+    as a manual step.
+    """
+    target = external_dir()
+    for name, spec in cfg.reference_files.items():
+        stem = spec["file"]
+        file_name = f"{stem}.XPT"
+        dest = target / file_name
+        key = f"external/{file_name}"
+        if skip_existing and manifest.get(key, {}).get("sha256") and dest.exists():
+            continue
+        url = cfg.base_url.format(year=spec["year"], file=stem)
+        log.info("Downloading reference file %s -> %s", url, dest)
+        if not download_file(url, dest, skip_existing=skip_existing):
+            log.warning("Reference file %s could not be downloaded", file_name)
+            continue
+        manifest[key] = {
+            "reference": name,
+            "file": file_name,
+            "url": url,
+            "path": str(dest),
+            "size_bytes": dest.stat().st_size,
+            "sha256": _sha256(dest),
+            "description": spec.get("description", ""),
+            "download_date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+    return manifest
+
+
 def download_all(cfg: ProjectConfig, skip_existing: bool = True) -> dict:
     manifest = _load_manifest(manifest_path())
     base = raw_dir()
@@ -100,6 +137,7 @@ def download_all(cfg: ProjectConfig, skip_existing: bool = True) -> dict:
                 "sha256": _sha256(dest),
                 "download_date": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             }
+    manifest = download_reference_files(cfg, manifest, skip_existing=skip_existing)
     _save_manifest(manifest_path(), manifest)
     return manifest
 

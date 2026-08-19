@@ -235,7 +235,8 @@ NHANES download.
   uncertainty (bootstrap + DeLong), temporal validation, SHAP, fairness.
 - `app/backend` — FastAPI API (dataset, explorer, predict, explain, content).
 - `app/frontend` — React + TS + Tailwind SPA (9 pages).
-- `configs/` — pipeline + variable definitions (cycle gating, recodes).
+- `configs/` — pipeline + variable definitions (cycle gating, recodes,
+  cross-cycle reference files).
 - `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [checklist](docs/spec_checklist.md).
 - `reports/` — figures, model cards, research report.
 - `notebooks/` — narrative EDA notebook (executed, with outputs).

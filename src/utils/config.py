@@ -68,6 +68,9 @@ class ProjectConfig:
     pooled_weight_basis: str
     survey_design: dict[str, str]
     dataset_only_cycles: tuple[str, ...] = ()
+    # Cross-cycle reference files (e.g. the Multum drug classification), which
+    # are published once rather than per cycle and land in data/external/.
+    reference_files: dict[str, dict] = field(default_factory=dict)
     seed: int = 42
 
     def cycle_labels(self) -> list[str]:
@@ -159,6 +162,7 @@ def load_config(path: Path | None = None, variables_path: Path | None = None) ->
         pooled_weight_basis=pipeline.get("pooled_weight_basis", ""),
         survey_design=pipeline["survey_design"],
         dataset_only_cycles=_parse_cycles(pipeline.get("dataset_only_cycles", [])) or (),
+        reference_files=pipeline.get("reference_files", {}) or {},
         seed=int(seed_from_env()),
     )
     return cfg
