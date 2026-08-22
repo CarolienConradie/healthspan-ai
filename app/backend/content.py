@@ -144,11 +144,18 @@ METHODOLOGY = {
         "daytime sleepiness), physical activity (GPAQ MET-minutes/week), smoking, "
         "alcohol, BMI, blood pressure, and 13 chronic conditions. No target leakage."
     ),
+    # Deliberately free of specific metrics: the numbers move whenever anything
+    # is re-estimated, and the Models and Findings pages compute them live from
+    # the artifacts. Figures written here drifted twice before.
     "models": (
-        "Logistic regression, random forest and LightGBM; stratified 80/20 split, "
-        "5-fold CV inside train only. The deployed model is isotonic-calibrated "
-        "logistic regression (ROC-AUC 0.80, PR-AUC 0.31, Brier 0.071); LightGBM "
-        "has the best rank-based metrics (ROC-AUC 0.82)."
+        "Logistic regression, random forest and LightGBM, all fitted on one "
+        "shared train/test split so their results are directly comparable, with "
+        "5-fold cross-validation inside the training half only. None of the "
+        "three is statistically distinguishable from the others, so the deployed "
+        "model is the simplest and most interpretable: a separate calibrated "
+        "logistic regression for women and men, with both the regularisation "
+        "strength and the calibration method chosen per sex against the "
+        "calibrated estimator. Current figures are on the Models page."
     ),
     "explainability": (
         "SHAP: TreeExplainer for LightGBM, LinearExplainer for logistic. The API "

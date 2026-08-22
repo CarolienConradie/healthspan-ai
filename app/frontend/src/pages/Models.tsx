@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Card, State, useFetch } from "../components";
 import { api } from "../lib/api";
 import type { DelongResult, ModelMetrics, OperatingPoint } from "../lib/types";
@@ -208,6 +209,9 @@ function SensitivityChart({ data }: { data: GroupedDatum[] }) {
 
 export default function Models() {
   const metrics = useFetch(api.modelMetrics);
+  const findingsData = useFetch(api.findings);
+  const importance = useFetch(api.importance);
+  const findings = findingsData.data;
 
   const raw = (metrics.data ?? {}) as Record<string, unknown>;
   const models = Object.keys(raw).filter(isModel);
@@ -320,6 +324,88 @@ export default function Models() {
             </div>
           </>
         )}
+      </Card>
+
+      {findings && (
+        <Card title="What the modelling could not settle">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div>
+                <h3 className="text-sm font-semibold text-ink-900">
+                  Performance drops on a future wave
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-500">
+                  Trained on 2005&ndash;2016 and tested on the unseen 2017&ndash;2020
+                  cycle, ROC-AUC falls to{" "}
+                  {findings.temporal.logistic
+                    ? findings.temporal.logistic.roc_auc.toFixed(3)
+                    : "—"}{" "}
+                  &mdash; a drop of{" "}
+                  {findings.temporal.logistic ? findings.temporal.logistic.drop.toFixed(3) : "—"}.
+                  The random-split figures above are optimistic by about that much.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-ink-900">
+                  Tuning bought almost nothing
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-500">
+                  A 30-trial search per model improved cross-validated AUC by at most
+                  0.007. This problem is bounded by the information in self-reported
+                  survey data, not by model capacity.
+                </p>
+              </div>
+          </div>
+        </Card>
+      )}
+
+      <Card title="What the models pay attention to">
+        <p className="text-sm leading-relaxed text-ink-500">
+          Averaged over everyone in the held-out set, how much each answer moves
+          the model&rsquo;s output. The two models were fitted independently, so
+          the fact that they agree on what matters is a check in itself.
+        </p>
+        {importance.data && (
+          <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
+            {(["logistic", "lightgbm"] as const).map((model) => (
+              <div key={model}>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {LABELS[model] ?? model}
+                </h3>
+                <ul className="space-y-1 text-sm">
+                  {(importance.data?.[model] ?? []).slice(0, 10).map((row, i) => (
+                    <li
+                      key={i}
+                      className="flex justify-between border-b border-slate-100 py-0.5"
+                    >
+                      <span className="text-slate-600">
+                        {row.feature.replace(/^(num|bin|cat)__/, "").replace(/_/g, " ")}
+                      </span>
+                      <span className="font-mono text-xs text-slate-400">
+                        {row.mean_abs_shap.toFixed(3)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <Card title="Does it work equally well for everyone?">
+        <p className="text-sm leading-relaxed text-ink-500">
+          Overall accuracy can hide a model that works well for one group and
+          badly for another, so performance is measured separately across 34
+          subgroups &mdash; by sex, age, ethnicity, education and income. It is
+          weakest for the lowest-income respondents, who also have the highest
+          rate of symptoms.
+        </p>
+        <Link
+          to="/fairness"
+          className="mt-3 inline-block text-sm font-medium text-brand hover:underline"
+        >
+          See the full subgroup breakdown &rarr;
+        </Link>
       </Card>
 
       <Card title="Operating points (screening target: 80% sensitivity)">

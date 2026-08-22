@@ -1,24 +1,23 @@
-import { NavLink, Route, Routes } from "react-router-dom";
-import Data from "./pages/Data";
-import Ethics from "./pages/Ethics";
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import Explorer from "./pages/Explorer";
 import Fairness from "./pages/Fairness";
 import Home from "./pages/Home";
-import Methodology from "./pages/Methodology";
+import Methods from "./pages/Methods";
 import Models from "./pages/Models";
 import Predict from "./pages/Predict";
 import Research from "./pages/Research";
 
+// Six destinations, ordered as a reader moves through the work: the answer
+// first, then the evidence, then how it was produced. Nine items previously
+// included two pairs that overlapped (Explorer/Data, Methodology/Ethics) and
+// buried the findings in sixth place.
 const LINKS = [
   { to: "/", label: "Home" },
-  { to: "/explorer", label: "Explorer" },
+  { to: "/research", label: "Findings" },
+  { to: "/explorer", label: "Explore data" },
   { to: "/models", label: "Models" },
-  { to: "/fairness", label: "Fairness" },
   { to: "/predict", label: "What-if" },
-  { to: "/research", label: "Research" },
-  { to: "/methodology", label: "Methodology" },
-  { to: "/ethics", label: "Ethics" },
-  { to: "/data", label: "Data" },
+  { to: "/methods", label: "Methods" },
 ];
 
 function Logo() {
@@ -82,14 +81,20 @@ export default function App() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/research" element={<Research />} />
           <Route path="/explorer" element={<Explorer />} />
           <Route path="/models" element={<Models />} />
-          <Route path="/fairness" element={<Fairness />} />
           <Route path="/predict" element={<Predict />} />
-          <Route path="/research" element={<Research />} />
-          <Route path="/methodology" element={<Methodology />} />
-          <Route path="/ethics" element={<Ethics />} />
-          <Route path="/data" element={<Data />} />
+          <Route path="/methods" element={<Methods />} />
+
+          {/* Fairness is subgroup model performance; it is reached from the
+              Models page rather than the top nav, but the route is kept so
+              existing links do not break. The old Methodology, Ethics and Data
+              paths now redirect into the merged Methods page. */}
+          <Route path="/fairness" element={<Fairness />} />
+          <Route path="/methodology" element={<Navigate to="/methods" replace />} />
+          <Route path="/ethics" element={<Navigate to="/methods" replace />} />
+          <Route path="/data" element={<Navigate to="/methods" replace />} />
         </Routes>
       </main>
 

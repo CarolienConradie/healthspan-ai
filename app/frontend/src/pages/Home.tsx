@@ -28,6 +28,11 @@ const SEX_CARDS = [
 export default function Home() {
   const { data, error, loading } = useFetch(api.dataset);
   const bySex = useFetch(api.datasetBySex);
+  const findings = useFetch(api.findings);
+  const ranking = findings.data?.ranking ?? [];
+  const sleepComplaint = ranking.find((r) => r.term.includes("told_trouble_sleeping"));
+  const poorest = findings.data?.income?.[0];
+  const gap = findings.data?.treatment_gap;
 
   const maxPrev = Math.max(
     1,
@@ -81,7 +86,7 @@ export default function Home() {
         eyebrow="PHQ-9 ≥ 10 · weighted estimates"
         aside={
           <a href="/explorer" className="text-sm font-medium text-brand-700 hover:text-brand-800">
-            Explorer &rarr;
+            Explore data &rarr;
           </a>
         }
       >
@@ -184,30 +189,33 @@ export default function Home() {
 
       <Card title="Headline finding">
         <p className="text-sm leading-relaxed text-ink-500">
-          The strongest predictor of elevated depressive symptoms is being told
-          by a doctor that you have trouble sleeping &mdash; the largest
-          association in both sexes, and more so for men (OR 5.3) than women
-          (OR 3.5). Income and chronic conditions follow closely: prevalence is
-          three to four times higher below the poverty line, and climbs with
-          every additional condition.
+          The strongest single signal is not a habit. It is whether a doctor has
+          ever told you that you have trouble sleeping &mdash; the largest
+          association in both sexes, and stronger in men. Income follows closely:
+          living below the poverty line goes with several times the prevalence
+          seen at the top of the income range.
         </p>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Stat
-            label="Trouble sleeping"
-            value="OR 5.3 / 3.5"
-            sub="Men / women adjusted"
+            label="Told: trouble sleeping"
+            value={
+              sleepComplaint
+                ? `${sleepComplaint.male?.or.toFixed(1)}\u00d7 / ${sleepComplaint.female?.or.toFixed(1)}\u00d7`
+                : "\u2014"
+            }
+            sub="Men / women, as likely"
             tone="rose"
           />
           <Stat
-            label="Income (PIR &lt;1.0)"
-            value="20.0% / 12.1%"
-            sub="Women / men prevalence"
+            label="Below the poverty line"
+            value={poorest ? `${poorest.female}% / ${poorest.male}%` : "\u2014"}
+            sub="Women / men with symptoms"
             tone="ink"
           />
           <Stat
-            label="Each extra condition"
-            value="OR 1.31 / 1.24"
-            sub="Men / women adjusted"
+            label="Getting no treatment"
+            value={gap ? `${gap.untreated_share}%` : "\u2014"}
+            sub="of those with symptoms"
             tone="brand"
           />
         </div>
@@ -216,7 +224,7 @@ export default function Home() {
           (&ge;9h) sleep both carry a higher likelihood than the 7-8 hour trough
           &mdash; but it is one of several factors, not the strongest. Use the{" "}
           <a href="/predict" className="font-medium text-brand-700 hover:text-brand-800">
-            Predict
+            What-if
           </a>{" "}
           page to explore a synthetic profile with live explanations.
         </p>

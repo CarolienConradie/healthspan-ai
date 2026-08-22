@@ -7,7 +7,6 @@ import type {
   Findings,
   GroupPrevalence,
   RankedFactor,
-  ResearchFigure,
 } from "../lib/types";
 
 // Colour encodes sex, consistently across every chart on this page. Direction
@@ -15,12 +14,6 @@ import type {
 // hue for it as well would give the same colours two meanings on one page.
 const FEMALE = "#be185d";
 const MALE = "#0f766e";
-
-const MODEL_LABELS: Record<string, string> = {
-  logistic: "Logistic regression",
-  random_forest: "Random forest",
-  lightgbm: "LightGBM",
-};
 
 /* ---------------------------------------------------------------- forest plot */
 
@@ -349,21 +342,6 @@ function Stat({ value, label, hint }: { value: string; label: string; hint?: str
   );
 }
 
-function FigureCard({ fig }: { fig: ResearchFigure }) {
-  return (
-    <div className="card-pad rounded-2xl border border-ink-200/70 bg-ink-50/40">
-      <img
-        src={api.figure(fig.file)}
-        alt={fig.title}
-        className="w-full rounded-xl border border-ink-200/70 bg-white"
-        loading="lazy"
-      />
-      <h3 className="mt-3 text-sm font-semibold text-ink-900">{fig.title}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-ink-500">{fig.caption}</p>
-    </div>
-  );
-}
-
 /* ---------------------------------------------------------------------- page */
 
 export default function Research() {
@@ -378,8 +356,6 @@ export default function Research() {
   const incomeLow = f?.income[0];
   const incomeHigh = f?.income[f.income.length - 1];
   const trouble = f?.effects.find((e) => e.label.startsWith("Told"));
-  const undistinguishable =
-    f && Object.values(f.delong).every((d) => d.p_value >= 0.05);
 
   return (
     <div className="space-y-4">
@@ -387,35 +363,57 @@ export default function Research() {
 
       {f && (
         <>
-          <Card title="What the data shows">
-            <p className="text-sm leading-relaxed text-ink-500">
-              Survey-weighted findings for elevated depressive symptoms (PHQ-9 &ge; 10)
-              across {f.headline.cycles.length} NHANES cycles spanning {f.headline.years}{" "}
-              years of US adults. Every figure on this page is computed from the
-              analysis artifacts, so it cannot drift from the models it describes.
+          <Card title="The short version">
+            <p className="text-base leading-relaxed text-ink-900">
+              About{" "}
+              <strong>{Math.round(f.headline.weighted_prevalence)} in 100</strong>{" "}
+              US adults show signs of depression &mdash; women about twice as
+              often as men. The strongest single warning sign is a sleep
+              complaint a doctor has taken seriously. But money and education
+              track the problem more steeply than any habit does, and{" "}
+              <strong>
+                {Math.round(f.treatment_gap?.untreated_share ?? 0)} in 100
+              </strong>{" "}
+              of the people affected are getting no treatment at all.
             </p>
+            <p className="mt-3 text-sm leading-relaxed text-ink-500">
+              What follows is the evidence for each of those claims, in order of
+              how much it matters. Everything is measured on{" "}
+              {f.headline.n_respondents.toLocaleString()} US adults surveyed
+              between 2005 and 2020, and computed live from the analysis outputs
+              rather than typed in, so the page cannot drift from the models it
+              describes.
+            </p>
+
             <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Stat
                 value={`${f.headline.weighted_prevalence}%`}
-                label="Weighted prevalence"
+                label="Have symptoms"
                 hint="of US adults"
               />
               <Stat
                 value={`${f.headline.prevalence_female}% / ${f.headline.prevalence_male}%`}
                 label="Women / men"
-                hint="weighted prevalence"
+                hint="roughly twice as common in women"
+              />
+              <Stat
+                value={`${f.treatment_gap?.untreated_share ?? "—"}%`}
+                label="Untreated"
+                hint="of those with symptoms"
               />
               <Stat
                 value={f.headline.n_respondents.toLocaleString()}
-                label="Respondents"
-                hint={`${f.headline.n_elevated.toLocaleString()} elevated`}
-              />
-              <Stat
-                value={`${f.deployed.female?.roc_auc ?? "—"} / ${f.deployed.male?.roc_auc ?? "—"}`}
-                label="Deployed ROC-AUC"
-                hint="women / men"
+                label="People surveyed"
+                hint={`${f.headline.n_elevated.toLocaleString()} with symptoms`}
               />
             </div>
+
+            <p className="mt-4 text-xs leading-relaxed text-slate-500">
+              &ldquo;Signs of depression&rdquo; means a score of 10 or more on
+              the PHQ-9, a nine-question screening questionnaire. It indicates
+              symptoms worth a conversation, not a diagnosis &mdash; only a
+              clinician can make one.
+            </p>
           </Card>
 
           {f.treatment_gap?.n_symptomatic > 0 && (
@@ -466,10 +464,12 @@ export default function Research() {
 
           <Card title="What actually moves the needle">
             <p className="text-sm leading-relaxed text-ink-500">
-              Every factor in the adjusted models, ordered by effect size, with
-              the strength of unmeasured confounding that would explain each one
-              away. The second number is the one usually missing from health
-              advice: an association is only as useful as it is robust.
+              Every factor we measured, strongest first. The bar is how much it
+              shifts the odds. The label on the right is how easily the finding
+              could be explained away by something we did not measure &mdash;
+              &ldquo;robust&rdquo; means it would take a strong hidden cause,
+              &ldquo;fragile&rdquo; means a weak one would do. That second number
+              is the one usually missing from health advice.
             </p>
             <div className="mt-4">
               <FactorRanking factors={f.ranking} />
@@ -501,19 +501,24 @@ export default function Research() {
 
           <Card title="One question outperforms everything else measured">
             <p className="text-sm leading-relaxed text-ink-500">
-              Of 36 variables spanning sleep, activity, body composition, blood
-              pressure, chronic disease and socioeconomic position, the strongest
-              adjusted association is a single questionnaire item: whether a doctor
-              has ever said you have trouble sleeping.
+              We measured 36 things &mdash; sleep, exercise, weight, blood
+              pressure, illness, income, education. The strongest single signal
+              was none of those. It was one question: has a doctor ever told you
+              that you have trouble sleeping?
               {trouble && (
                 <>
                   {" "}
-                  It carries an adjusted odds ratio of{" "}
-                  <strong className="text-ink-900">{trouble.female.or.toFixed(2)}</strong> in
-                  women and{" "}
-                  <strong className="text-ink-900">{trouble.male.or.toFixed(2)}</strong> in
-                  men, surviving adjustment for income, education, age, ethnicity,
-                  chronic conditions, smoking, activity and sleep duration itself.
+                  People who answer yes are about{" "}
+                  <strong className="text-ink-900">
+                    {trouble.female.or.toFixed(1)}&times;
+                  </strong>{" "}
+                  as likely (women) and{" "}
+                  <strong className="text-ink-900">
+                    {trouble.male.or.toFixed(1)}&times;
+                  </strong>{" "}
+                  as likely (men) to have symptoms &mdash; even after allowing for
+                  income, education, age, ethnicity, illness, smoking, exercise and
+                  how long they actually sleep.
                 </>
               )}
             </p>
@@ -540,8 +545,10 @@ export default function Research() {
               <span>Bars are 95% confidence intervals</span>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-ink-500">
-              Each association is adjusted for the others plus age, ethnicity and
-              marital status, fitted separately by sex. Every interval shown excludes 1.
+              Each dot is how much that factor shifts the odds; the line through
+              it is the range the true value is likely to sit in. Left of the
+              centre line means lower risk, right means higher. Women and men were
+              modelled separately.
             </p>
           </Card>
 
@@ -566,9 +573,9 @@ export default function Research() {
               </div>
               <Legend />
               <p className="mt-3 text-xs leading-relaxed text-ink-500">
-                The quadratic sleep term is significant in both sexes, as is the
-                sleep &times; sex interaction &mdash; the statistical basis for fitting
-                women and men separately rather than pooling them.
+                The curve turns upward at both ends in both sexes, and it turns
+                differently for women than for men &mdash; which is why they are
+                modelled separately rather than lumped together.
               </p>
             </Card>
 
@@ -592,114 +599,12 @@ export default function Research() {
               </div>
               <Legend />
               <p className="mt-3 text-xs leading-relaxed text-ink-500">
-                Income-to-poverty ratio, lowest band on the left. A college degree
-                roughly halves the adjusted odds in both sexes &mdash; a larger effect
-                than physical activity.
+                Household income relative to the poverty line, poorest on the
+                left. Education shows the same shape: a degree roughly halves the
+                odds &mdash; a bigger difference than exercise makes.
               </p>
             </Card>
           </div>
-
-          <Card title="The threshold mattered more than the model">
-            <p className="text-sm leading-relaxed text-ink-500">
-              At roughly 9% prevalence the conventional 0.5 cut-off is not neutral. A
-              classifier can score 0.82 ROC-AUC while almost never predicting a
-              positive case &mdash; the random forest predicted none at all. Selecting
-              the threshold on out-of-fold training predictions for an 80% sensitivity
-              screening target changes nothing about the models and everything about
-              their behaviour.
-            </p>
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-slate-500">
-                    <th className="py-2 pr-4">Model</th>
-                    <th className="py-2 pr-4">ROC-AUC [95% CI]</th>
-                    <th className="py-2 pr-4">Sensitivity @ 0.5</th>
-                    <th className="py-2 pr-4">Sensitivity @ tuned</th>
-                    <th className="py-2 pr-4">PPV</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {f.models.map((m) => (
-                    <tr key={m.name} className="border-b border-slate-100">
-                      <td className="py-2 pr-4 font-medium">
-                        {MODEL_LABELS[m.name] ?? m.name}
-                      </td>
-                      <td className="py-2 pr-4 tabular-nums">
-                        {m.roc_auc.toFixed(3)} [{m.lo.toFixed(3)}&ndash;{m.hi.toFixed(3)}]
-                      </td>
-                      <td
-                        className={`py-2 pr-4 tabular-nums ${
-                          m.sensitivity_default < 1 ? "text-rose-700" : "text-slate-500"
-                        }`}
-                      >
-                        {m.sensitivity_default.toFixed(1)}%
-                      </td>
-                      <td className="py-2 pr-4 font-medium tabular-nums text-ink-900">
-                        {m.sensitivity_tuned.toFixed(1)}%
-                      </td>
-                      <td className="py-2 pr-4 tabular-nums">{m.ppv_tuned.toFixed(3)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-ink-500">
-              The cost is precision: about one respondent in three is flagged to
-              recover four cases in five. That trade suits prompting a conversation and
-              is wholly unsuited to making a decision about a person.
-            </p>
-          </Card>
-
-          <Card title="What the modelling could not settle">
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <div>
-                <h3 className="text-sm font-semibold text-ink-900">
-                  The models are indistinguishable
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                  {undistinguishable
-                    ? "DeLong's test cannot separate any pair of models at the 5% level. Choosing gradient boosting over logistic regression here would mean reading noise as signal — which is why the deployed model is the interpretable one."
-                    : "DeLong's test separates at least one pair of models; see the Models page for the full comparison."}
-                </p>
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-ink-900">
-                  Performance drops on a future wave
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                  Trained on 2005&ndash;2016 and tested on the unseen 2017&ndash;2020
-                  cycle, ROC-AUC falls to{" "}
-                  {f.temporal.logistic
-                    ? f.temporal.logistic.roc_auc.toFixed(3)
-                    : "—"}{" "}
-                  &mdash; a drop of{" "}
-                  {f.temporal.logistic ? f.temporal.logistic.drop.toFixed(3) : "—"}.
-                  The random-split figures above are optimistic by about that much.
-                </p>
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-ink-900">
-                  Tuning bought almost nothing
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                  A 30-trial search per model improved cross-validated AUC by at most
-                  0.007. This problem is bounded by the information in self-reported
-                  survey data, not by model capacity.
-                </p>
-              </div>
-            </div>
-          </Card>
-
-          {(research.data?.figures?.length ?? 0) > 0 && (
-            <Card title="Supporting figures">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {research.data!.figures!.map((fig) => (
-                  <FigureCard key={fig.file} fig={fig} />
-                ))}
-              </div>
-            </Card>
-          )}
 
           <Card title="What this cannot tell you">
             <p className="text-sm leading-relaxed text-ink-500">
