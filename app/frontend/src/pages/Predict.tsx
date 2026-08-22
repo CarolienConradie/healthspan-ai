@@ -252,9 +252,10 @@ export default function Predict() {
       <div className="space-y-4">
         <Card title="How the model responds">
           <p className="text-xs text-slate-500 mb-3">
-            This is a demonstration of what the model has learned from
-            population data, not an assessment of any person. Change a field and
-            watch which factors move, and by how much.
+            Build any profile you like and see how the model reacts. This shows
+            what it learned from thousands of survey responses &mdash; it is not
+            an assessment of a person, and the profile you build is not a
+            person.
           </p>
           {error && <Alert kind="error">{error}</Alert>}
           {result ? (
@@ -264,12 +265,12 @@ export default function Predict() {
                   Where this profile sits
                 </p>
                 <p className="mt-1 text-sm text-ink-900">
-                  Higher than{" "}
+                  This profile scores higher than{" "}
                   <span className="text-2xl font-semibold tabular-nums">
                     {result.percentile.toFixed(0)}%
                   </span>{" "}
-                  of {form.sex === "Male" ? "men" : "women"} in the held-out
-                  survey sample.
+                  of the {form.sex === "Male" ? "men" : "women"} in the survey
+                  group used to test the model.
                 </p>
                 <PercentileBar percentile={result.percentile} />
                 <p className="mt-3 text-xs leading-relaxed text-slate-600">
@@ -281,22 +282,23 @@ export default function Predict() {
                   <span className="font-mono">
                     {(result.population_median * 100).toFixed(1)}%
                   </span>{" "}
-                  for the same sex. A probability on its own is hard to read,
-                  which is why the comparison is shown rather than the number
-                  alone.
+                  for the same sex. A percentage on its own is hard to judge,
+                  which is why the comparison with real respondents is shown
+                  rather than the number by itself.
                 </p>
               </div>
 
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
                 <p className="text-xs leading-relaxed text-amber-900">
                   <span className="font-semibold">What this number is not.</span>{" "}
-                  At the screening cut-off of{" "}
+                  If the model flagged everyone it scored above{" "}
                   <span className="font-mono">
                     {(result.screening_threshold * 100).toFixed(1)}%
                   </span>
-                  , the model flags about 366 people per 1,000 to find 63 who
-                  have elevated symptoms — five of every six flagged do not.
-                  It is not a test, and it cannot tell you anything about an
+                  , it would flag about 366 people in every 1,000 and find only
+                  63 who actually have symptoms. Five of every six people it
+                  flags do not. It is not a test, and it cannot tell you anything
+                  about an
                   individual.
                 </p>
               </div>
@@ -317,10 +319,10 @@ export default function Predict() {
         {result && (
           <Card title="Which factors moved the output">
             <p className="text-xs text-slate-500 mb-2">
-              Per-feature log-odds contributions from the logistic model, via
-              SHAP. This is the part worth reading: it shows what the model
-              actually keys on, and it is the same mechanism behind the
-              population findings on the Research page.
+              This is the part worth reading. Each bar is how much one answer
+              pushed the model&rsquo;s output up (red) or down (green), and how
+              far. Change an answer on the left and watch the bars move &mdash;
+              that is the model&rsquo;s reasoning, not a verdict about anyone.
             </p>
             <div className="space-y-2">
               {result.explanation.slice(0, 12).map((item, i) => {

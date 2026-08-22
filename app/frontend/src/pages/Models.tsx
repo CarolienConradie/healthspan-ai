@@ -54,7 +54,7 @@ function IntervalPlot({ data, domain }: { data: IntervalDatum[]; domain: [number
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       role="img"
-      aria-label="ROC-AUC by model with 95% bootstrap confidence intervals"
+      aria-label="How well each model separates cases from non-cases, with the range each score is likely to sit in"
     >
       {ticks.map((t) => (
         <g key={t}>
@@ -101,7 +101,7 @@ function IntervalPlot({ data, domain }: { data: IntervalDatum[]; domain: [number
         fontSize={12}
         fill="#64748b"
       >
-        ROC-AUC (survey-weighted)
+        How well the model separates cases from non-cases (ROC-AUC)
       </text>
     </svg>
   );
@@ -141,7 +141,7 @@ function SensitivityChart({ data }: { data: GroupedDatum[] }) {
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       role="img"
-      aria-label="Sensitivity at the default 0.5 threshold versus the tuned screening threshold"
+      aria-label="Share of cases caught at the default 50% cut-off versus a cut-off tuned for screening"
     >
       {ticks.map((t) => (
         <g key={t}>
@@ -239,16 +239,17 @@ export default function Models() {
 
   return (
     <div className="space-y-4">
-      <Card title="Discrimination with 95% bootstrap intervals">
+      <Card title="How well do the models actually work?">
         <State loading={metrics.loading} error={metrics.error} />
         {intervalData.length > 0 && (
           <>
             <p className="text-xs text-slate-500 mb-3">
-              Survey-weighted ROC-AUC on the shared held-out test set. The whiskers are
-              percentile-bootstrap intervals. They overlap almost entirely, which is the
-              point: these models are not meaningfully different. Shown as points with
-              intervals rather than bars, because a bar chart on a truncated axis would
-              exaggerate differences the data does not support.
+              We tested three different prediction methods on the same group of
+              people, none of whom were used to build them. The dot is each
+              method&rsquo;s score; the line through it is the range the true
+              score is likely to sit in. All three lines overlap almost
+              completely &mdash; meaning the differences between these methods
+              are too small to be real.
             </p>
             <IntervalPlot data={intervalData} domain={[0.75, 0.88]} />
           </>
@@ -258,15 +259,17 @@ export default function Models() {
       {Object.keys(delong).length > 0 && (
         <Card title="Are the models actually different?">
           <p className="text-xs text-slate-500 mb-3">
-            DeLong's test for correlated ROC curves, computed on the same held-out rows.
+            A formal test of whether the small differences above are real or
+            just noise. All three methods are scored on exactly the same people,
+            which is what makes the comparison fair.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-slate-500 border-b">
                   <th className="py-2 pr-4">Comparison</th>
-                  <th className="py-2 pr-4">ΔAUC</th>
-                  <th className="py-2 pr-4">p</th>
+                  <th className="py-2 pr-4">Difference</th>
+                  <th className="py-2 pr-4">Chance of a fluke</th>
                   <th className="py-2 pr-4">Verdict</th>
                 </tr>
               </thead>
@@ -284,7 +287,7 @@ export default function Models() {
                             : "text-slate-500"
                         }
                       >
-                        {d.p_value < 0.05 ? "distinguishable" : "not distinguishable"}
+                        {d.p_value < 0.05 ? "a real difference" : "too small to call"}
                       </span>
                     </td>
                   </tr>
@@ -293,9 +296,10 @@ export default function Models() {
             </table>
           </div>
           <p className="text-xs text-slate-600 mt-3">
-            No pair separates at the 5% level, so the AUC ordering sits inside the noise.
-            That is the reason the deployed model is the simplest and most interpretable
-            of the three rather than the nominal top scorer.
+            No pair of methods is meaningfully different. Picking the
+            &ldquo;best&rdquo; one here would mean reading noise as signal
+            &mdash; so the one we actually use is the simplest and easiest to
+            explain, not the one with the highest score.
           </p>
         </Card>
       )}
@@ -307,19 +311,21 @@ export default function Models() {
               {prevalence
                 ? `At ${pct(prevalence.weighted)} weighted prevalence, `
                 : "At roughly 9% prevalence, "}
-              the default 0.5 cut-off recovers almost no cases. Thresholds tuned on
-              out-of-fold training predictions for an 80% sensitivity screening target
-              recover most of them.
+              only about 8 people in 100 have symptoms. So if you only flag
+              someone when the model is more than 50% sure &mdash; the usual
+              default &mdash; you flag almost nobody. Lowering that bar to catch
+              4 in 5 cases changes nothing about the models and everything about
+              what they do.
             </p>
             <SensitivityChart data={thresholdData} />
             <div className="flex gap-4 text-xs text-slate-600 mt-2">
               <span className="flex items-center gap-1.5">
                 <span className="inline-block w-3 h-3 rounded-sm" style={{ background: MUTED }} />
-                Sensitivity at 0.5
+                Cases caught at the 50% default
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="inline-block w-3 h-3 rounded-sm" style={{ background: ACCENT }} />
-                Sensitivity at the tuned threshold
+                Cases caught at the tuned bar
               </span>
             </div>
           </>
@@ -334,8 +340,8 @@ export default function Models() {
                   Performance drops on a future wave
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                  Trained on 2005&ndash;2016 and tested on the unseen 2017&ndash;2020
-                  cycle, ROC-AUC falls to{" "}
+                  Trained on people surveyed in 2005&ndash;2016 and then tested
+                  on a later group it had never seen, the score falls to{" "}
                   {findings.temporal.logistic
                     ? findings.temporal.logistic.roc_auc.toFixed(3)
                     : "—"}{" "}
@@ -349,9 +355,10 @@ export default function Models() {
                   Tuning bought almost nothing
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                  A 30-trial search per model improved cross-validated AUC by at most
-                  0.007. This problem is bounded by the information in self-reported
-                  survey data, not by model capacity.
+                  We ran 30 rounds of automatic fine-tuning on each method. The
+                  best it managed was a 0.007 improvement &mdash; essentially
+                  nothing. The limit here is what people can tell you about
+                  themselves in a survey, not how clever the model is.
                 </p>
               </div>
           </div>
@@ -408,18 +415,18 @@ export default function Models() {
         </Link>
       </Card>
 
-      <Card title="Operating points (screening target: 80% sensitivity)">
+      <Card title="What that trade-off costs">
         {models.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-slate-500 border-b">
                   <th className="py-2 pr-4">Model</th>
-                  <th className="py-2 pr-4">Threshold</th>
-                  <th className="py-2 pr-4">Sensitivity</th>
-                  <th className="py-2 pr-4">Specificity</th>
-                  <th className="py-2 pr-4">PPV</th>
-                  <th className="py-2 pr-4">Flagged</th>
+                  <th className="py-2 pr-4">Flags above</th>
+                  <th className="py-2 pr-4">Caught</th>
+                  <th className="py-2 pr-4">Correctly cleared</th>
+                  <th className="py-2 pr-4">Right when it flags</th>
+                  <th className="py-2 pr-4">Share flagged</th>
                 </tr>
               </thead>
               <tbody>
@@ -439,9 +446,14 @@ export default function Models() {
                 })}
               </tbody>
             </table>
-            <p className="text-xs text-slate-600 mt-3">
-              Low PPV is the accepted cost of high sensitivity: this is an instrument for
-              flagging a conversation, never for making a decision about a person.
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+              <strong>Caught</strong> is the share of people with symptoms the
+              model finds. <strong>Correctly cleared</strong> is the share
+              without symptoms it leaves alone. <strong>Right when it
+              flags</strong> is how often a flag is correct &mdash; and at
+              roughly 1 in 6, most flags are wrong. That is the price of catching
+              four cases in five, and it is why this is a prompt for a
+              conversation and never a decision about a person.
             </p>
           </div>
         )}
