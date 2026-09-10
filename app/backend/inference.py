@@ -178,13 +178,38 @@ def screening_threshold(sex: str, version: tuple) -> float:
     return pooled if pooled is not None else 0.5
 
 
-def _operating_threshold(path: Path, block_name: str) -> float | None:
-    """The target-sensitivity cut-off inside one metrics block, if published."""
+def _operating_point(path: Path, block_name: str) -> dict | None:
+    """The target-sensitivity operating point inside one metrics block."""
     if not path.exists():
         return None
     block = json.loads(path.read_text()).get(block_name, {})
-    chosen = block.get("operating_points", {}).get("target_sensitivity", {}).get("threshold")
-    return None if chosen is None else float(chosen)
+    point = block.get("operating_points", {}).get("target_sensitivity")
+    return point if point and point.get("threshold") is not None else None
+
+
+def _operating_threshold(path: Path, block_name: str) -> float | None:
+    """The target-sensitivity cut-off inside one metrics block, if published."""
+    point = _operating_point(path, block_name)
+    return None if point is None else float(point["threshold"])
+
+
+@lru_cache(maxsize=4)
+def screening_cost(sex: str, version: tuple) -> tuple[float, float]:
+    """What flagging at this sex's cut-off costs, per 1,000 screened.
+
+    Returned so the page can state the trade rather than quote a constant: the
+    figures were written into the copy from the pooled model, and stopped
+    matching the threshold displayed beside them once the cut-off became
+    per-sex. Falls back to the pooled point, then to zeros, which the page
+    reads as "not published" rather than as a real operating point.
+    """
+    point = _operating_point(
+        ARTIFACT_DIR / "sex_models_metrics.json", sex.capitalize()
+    ) or _operating_point(ARTIFACT_DIR / "metrics.json", "logistic")
+    if point is None:
+        return 0.0, 0.0
+    flagged = float(point.get("flagged_rate", 0.0)) * 1000.0
+    return flagged, flagged * float(point.get("ppv", 0.0))
 
 
 def predict(p: ProfileInput) -> float:

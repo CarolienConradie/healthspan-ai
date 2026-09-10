@@ -46,6 +46,19 @@ const DEFAULTS: Record<string, number | string> = {
  * probability invites the reader to treat it as a verdict, whereas a position
  * among real respondents reads as what it is — a location in a distribution.
  */
+// "five of every six" reads better than a percentage, and has to follow the
+// model rather than sit in the copy: the ratio moves with the cut-off, which is
+// now chosen per sex.
+export function missRatio(flagged: number, found: number): string {
+  const missed = flagged - found;
+  if (flagged <= 0 || found <= 0 || missed <= 0) return "most";
+  // How many people are flagged for each one who actually has symptoms: at 374
+  // flagged and 80 found that is ~5, so 4 of every 5 flagged are false alarms.
+  const perTruePositive = Math.round(flagged / found);
+  if (perTruePositive < 2) return `${Math.round((100 * missed) / flagged)}%`;
+  return `${perTruePositive - 1} in every ${perTruePositive}`;
+}
+
 function PercentileBar({ percentile }: { percentile: number }) {
   const clamped = Math.max(0, Math.min(100, percentile));
   return (
@@ -295,11 +308,18 @@ export default function Predict() {
                   <span className="font-mono">
                     {(result.screening_threshold * 100).toFixed(1)}%
                   </span>
-                  , it would flag about 366 people in every 1,000 and find only
-                  63 who actually have symptoms. Five of every six people it
-                  flags do not. It is not a test, and it cannot tell you anything
-                  about an
-                  individual.
+                  , it would flag about{" "}
+                  <span className="font-mono">
+                    {result.flagged_per_1000.toFixed(0)}
+                  </span>{" "}
+                  people in every 1,000 and find only{" "}
+                  <span className="font-mono">
+                    {result.found_per_1000.toFixed(0)}
+                  </span>{" "}
+                  who actually have symptoms. Around{" "}
+                  {missRatio(result.flagged_per_1000, result.found_per_1000)} of
+                  the people it flags do not. It is not a test, and it cannot
+                  tell you anything about an individual.
                 </p>
               </div>
 

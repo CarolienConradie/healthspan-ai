@@ -342,6 +342,36 @@ def test_screening_threshold_hits_its_target_for_both_sexes(client):
 
 
 @requires_artifacts
+def test_prediction_states_what_the_cut_off_costs(client):
+    """The flagged/found figures must belong to the cut-off beside them.
+
+    The What-if page states what screening at this threshold would cost. Those
+    numbers were written into the copy from the pooled model, so once the
+    cut-off became sex-specific they described a different operating point than
+    the threshold displayed next to them. They now travel with the response,
+    and must stay tied to the sex whose model produced them.
+    """
+    import json
+
+    from src.utils.paths import model_artifacts_dir
+
+    metrics = json.loads((model_artifacts_dir() / "sex_models_metrics.json").read_text())
+    for sex in ("Female", "Male"):
+        body = client.post("/api/predict", json={"sex": sex}).json()
+        point = metrics[sex]["operating_points"]["target_sensitivity"]
+
+        assert body["screening_threshold"] == pytest.approx(point["threshold"])
+        assert body["flagged_per_1000"] == pytest.approx(point["flagged_rate"] * 1000)
+        # Most flags are false at this operating point — that is the trade the
+        # page is there to state, so the ordering matters.
+        assert 0 < body["found_per_1000"] < body["flagged_per_1000"]
+
+    female = client.post("/api/predict", json={"sex": "Female"}).json()
+    male = client.post("/api/predict", json={"sex": "Male"}).json()
+    assert female["found_per_1000"] != male["found_per_1000"]
+
+
+@requires_artifacts
 def test_explanation_is_one_row_per_variable(client):
     """One-hot dummies must be collapsed back to the question a reader knows.
 

@@ -165,6 +165,7 @@ def predict(profile: ProfileInput) -> PredictResponse:
         reference = inference.reference_distribution(sex, inference.model_key())
         threshold = inference.screening_threshold(sex, inference.model_key())
         percentile = inference.percentile_of(probability, sex)
+        flagged, found = inference.screening_cost(sex, inference.model_key())
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=503,
@@ -185,6 +186,8 @@ def predict(profile: ProfileInput) -> PredictResponse:
         percentile=percentile,
         population_median=reference["median"],
         screening_threshold=threshold,
+        flagged_per_1000=flagged,
+        found_per_1000=found,
     )
 
 

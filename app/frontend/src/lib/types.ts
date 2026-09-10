@@ -126,6 +126,10 @@ export interface PredictResponse {
   population_median: number;
   /** The tuned screening cut-off actually used, not 0.5. */
   screening_threshold: number;
+  /** People flagged per 1,000 screened at that cut-off. */
+  flagged_per_1000: number;
+  /** How many of those flagged actually have elevated symptoms. */
+  found_per_1000: number;
 }
 
 export interface ResearchFigure {

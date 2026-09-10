@@ -1,0 +1,85 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+
+// The pages fetch on mount. This suite is about the shell — which route
+// renders, and what the nav offers — so the network is stubbed once and the
+// pages are left to show their loading state.
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => new Promise(() => {})),
+  );
+});
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+describe("navigation", () => {
+  it("offers exactly the six destinations, in reading order", () => {
+    renderAt("/");
+    const nav = screen.getAllByRole("navigation")[0];
+    const labels = Array.from(nav.querySelectorAll("a")).map((a) =>
+      a.textContent?.trim(),
+    );
+    expect(labels).toEqual([
+      "Home",
+      "Findings",
+      "Explore data",
+      "Models",
+      "What-if",
+      "Methods",
+    ]);
+  });
+
+  it("does not surface the merged pages as separate destinations", () => {
+    renderAt("/");
+    const nav = screen.getAllByRole("navigation")[0];
+    const hrefs = Array.from(nav.querySelectorAll("a")).map((a) =>
+      a.getAttribute("href"),
+    );
+    // Methodology, Ethics and Data live inside Methods now. Their routes still
+    // resolve (below), but re-adding them to the nav would restore the
+    // overlapping pairs the merge removed.
+    expect(hrefs).not.toContain("/methodology");
+    expect(hrefs).not.toContain("/ethics");
+    expect(hrefs).not.toContain("/data");
+  });
+});
+
+describe("legacy routes", () => {
+  // These redirect rather than 404 so links published before the merge — in the
+  // README, the model card, or anyone's bookmarks — keep working.
+  it.each(["/methodology", "/ethics", "/data"])(
+    "%s lands on the Methods page",
+    (path) => {
+      renderAt(path);
+      expect(
+        screen.getByRole("heading", { name: "In one paragraph" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("keeps Fairness reachable even though it left the nav", () => {
+    // Reached from the Models page rather than the top nav.
+    renderAt("/fairness");
+    expect(
+      screen.getByRole("heading", { name: /fairness \/ subgroup performance/i }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("routing", () => {
+  it("renders the What-if page at /predict, not the home page", () => {
+    renderAt("/predict");
+    expect(
+      screen.getByRole("heading", { name: "Build a profile" }),
+    ).toBeInTheDocument();
+  });
+});
