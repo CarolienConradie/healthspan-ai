@@ -1,7 +1,7 @@
 /**
  * Capture README screenshots from a running dev server.
  *
- *   npm run screenshots            # against http://localhost:5177
+ *   npm run screenshots            # against http://localhost:5176
  *   npm run screenshots -- <url>
  *
  * Requires the API and the frontend to be running (see the README). Writes PNGs
@@ -16,7 +16,8 @@ import { chromium } from "playwright";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = resolve(here, "../../../docs/images");
-const base = process.argv[2] ?? "http://localhost:5177";
+// Matches the dev server default in vite.config.ts.
+const base = process.argv[2] ?? "http://localhost:5176";
 
 const targets = [
   { path: "/research", file: "findings.png", height: 2400 },

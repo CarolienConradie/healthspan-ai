@@ -10,7 +10,7 @@
     <img alt="CI" src="https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml/badge.svg">
   </a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-blue">
-  <img alt="Coverage" src="https://img.shields.io/badge/coverage-45%25-yellow">
+  <img alt="Coverage" src="https://img.shields.io/badge/coverage-47%25-yellow">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-green"></a>
   <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED">
 </p>
@@ -134,9 +134,13 @@ split, so pooled and sex-specific models are directly comparable.
   These are the honest deployment numbers; the random-split figures are
   optimistic.
 - **Sex is modelled separately**: calibrated logistic per sex — women ROC-AUC
-  **0.813**, men **0.807** — with both the regularisation strength and the
-  calibration method selected per sex against the *calibrated* estimator, which
-  is what actually ships. The API dispatches on the profile's sex.
+  **0.813**, men **0.807** — with the regularisation strength, the calibration
+  method *and the screening cut-off* selected per sex against the *calibrated*
+  estimator, which is what actually ships. The API dispatches on the profile's
+  sex and scores it against that sex's cut-off (women 0.077 → 0.80 sensitivity,
+  men 0.043 → 0.83). A single pooled cut-off does not transfer: the calibrated
+  probabilities sit on different scales per sex, so the shared 0.058 overshot
+  the target for women — flagging 53% of them — and undershot it for men.
 - Hyperparameters come from an Optuna search logged to MLflow. The gains were
   marginal (≤0.007 CV AUC), which is itself the finding: this problem is limited
   by the signal in self-reported survey data, not by model capacity.
@@ -234,7 +238,7 @@ NHANES download.
 - `src/models` — shared split, training, tuning, calibration, thresholds,
   uncertainty (bootstrap + DeLong), temporal validation, SHAP, fairness.
 - `app/backend` — FastAPI API (dataset, explorer, predict, explain, content).
-- `app/frontend` — React + TS + Tailwind SPA (9 pages).
+- `app/frontend` — React + TS + Tailwind SPA (7 pages; three legacy routes redirect).
 - `configs/` — pipeline + variable definitions (cycle gating, recodes,
   cross-cycle reference files).
 - `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [checklist](docs/spec_checklist.md).

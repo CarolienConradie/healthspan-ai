@@ -20,8 +20,9 @@ import joblib
 import numpy as np
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
+from src.models import threshold
 from src.models.splits import Split, make_split
 from src.models.train import ARTIFACT_DIR, N_FOLDS, RANDOM_STATE, _fit, _model
 
@@ -124,6 +125,8 @@ def _fit_sex(sex: str, split: Split) -> dict:
     np.save(ARTIFACT_DIR / f"logistic_{key}_calibrated_test_prob.npy", prob)
     sub.X_test.to_parquet(ARTIFACT_DIR / f"X_test_{key}.parquet")
 
+    chosen, operating = _thresholds(sex, sub, best_C, method)
+
     w = sub.w_test.to_numpy()
     return {
         "n": int(len(sub.X)),
@@ -138,7 +141,53 @@ def _fit_sex(sex: str, split: Split) -> dict:
         "pr_auc": float(average_precision_score(sub.y_test, prob, sample_weight=w)),
         "brier": float(brier),
         "roc_auc_unweighted": float(roc_auc_score(sub.y_test, prob)),
+        "thresholds_selected_on_train": chosen,
+        "operating_points": operating,
     }
+
+
+def _thresholds(
+    sex: str, sub: Split, best_C: float, method: str
+) -> tuple[dict[str, float], dict[str, dict[str, float]]]:
+    """Screening cut-offs for this sex, chosen on its own training slice.
+
+    The API used to compare a sex-specific probability against the *pooled*
+    model's cut-off, because that was the only one any artifact carried. The
+    two models put their probabilities on different scales — men's prevalence
+    is roughly half women's, and the calibrator maps to it — so one shared
+    number lands in a different place for each sex. At the pooled 0.058 the
+    deployed models gave 0.88 sensitivity for women, flagging over half of
+    them, against 0.75 for men: on either side of the 0.80 target the
+    threshold was supposed to hit, and neither by design.
+
+    Selection follows the pooled path: out-of-fold probabilities on the
+    training rows, never the test split, and from the calibrated estimator
+    that actually ships rather than the raw logistic underneath it.
+    """
+    estimator = CalibratedClassifierCV(
+        estimator=_logistic_for(best_C), method=method, cv=CALIBRATION_FOLDS
+    )
+    oof = cross_val_predict(
+        estimator,
+        sub.X_train,
+        sub.y_train,
+        cv=StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=RANDOM_STATE),
+        method="predict_proba",
+        n_jobs=-1,
+        params={"sample_weight": sub.w_train.to_numpy()},
+    )[:, 1]
+
+    chosen = threshold.select(sub.y_train, oof, sub.w_train.to_numpy())
+    operating = {
+        label: threshold.operating_point(
+            sub.y_test,
+            np.load(ARTIFACT_DIR / f"logistic_{sex.lower()}_calibrated_test_prob.npy"),
+            value,
+            sub.w_test.to_numpy(),
+        )
+        for label, value in chosen.items()
+    }
+    return chosen, operating
 
 
 def fit_sex_models(split: Split | None = None) -> dict[str, dict]:

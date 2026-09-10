@@ -1,5 +1,26 @@
 # HealthSpan AI — Implementation Plan
 
+> **Historical document.** This is the plan as written at the start of the
+> project, kept because it records what was intended and why. It is *not* a
+> description of what was built, and several decisions below were reversed by
+> what the data turned out to be. Where it and the code disagree, the code and
+> `configs/` are right.
+>
+> The main departures:
+>
+> | Planned here | What shipped | Why |
+> |---|---|---|
+> | 2007–2018, 6 cycles | 2005–March 2020, 7 analytic cycles of 9 downloaded | 2005–2006 adds the PHQ-9 at the cost of physical activity; the pre-pandemic file extends coverage |
+> | 2019–2020 pre-pandemic excluded | **Included** as an analytic cycle; **2017–2018 excluded** instead | The pre-pandemic file already contains the 2017–2018 respondents — pooling both double-counts them |
+> | Pooled weights `WTMEC2YR / 6` | Duration-scaled over 15.2 analytic years, `WTMECPRP` for the pre-pandemic file | Cycles are no longer equal length |
+> | Model fitted unweighted | Weights applied to estimation *and* fitting; design-based variance on PSU/strata | Naive intervals were ~26% too narrow at a design effect of 2.6 |
+> | 9-page application | 7 pages; Methodology, Ethics and Data merged into one Methods page | Nine items with overlapping pairs was not navigable |
+> | `src/analysis/statistics.py`, `src/analysis/subgroup_analysis.py` | `src/analysis/stats.py`, `src/models/fairness.py` | Renamed during the build |
+>
+> Current state: [dataset selection](dataset_selection.md) for the data design,
+> the [README](../README.md) for results, and
+> [`spec_checklist.md`](spec_checklist.md) for what was delivered.
+
 ## 1. Discovery Summary (Phase 1)
 
 - Repository is **empty** (fresh start). No existing code, config, or conventions to preserve.

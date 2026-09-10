@@ -1,11 +1,15 @@
 """Model loading, synthetic-profile prediction and local explanation.
 
-The deployed estimator is a **sex-specific** isotonic-calibrated logistic
-regression: a separate model is fit for women and men (their associations and
-prevalence differ materially). The API dispatches to the model matching the
-profile's sex, so females and males are treated differently. Local explanations
-use a LinearExplainer on the sex-specific uncalibrated logistic so contributions
-are additive log-odds units.
+The deployed estimator is a **sex-specific** calibrated logistic regression: a
+separate model is fit for women and men (their associations and prevalence
+differ materially). The API dispatches to the model matching the profile's sex,
+so females and males are treated differently, and scores it against that sex's
+own screening cut-off. Local explanations use a LinearExplainer on the
+sex-specific uncalibrated logistic so contributions are additive log-odds units.
+
+The calibration method is chosen per sex at fit time, not fixed here — isotonic
+and sigmoid are both fitted and the better-calibrated one kept, and they have
+not always agreed across sexes. See ``src/models/sex_models.py``.
 """
 
 from __future__ import annotations
@@ -54,12 +58,13 @@ def _sex(profile: ProfileInput) -> str:
     return profile.sex.lower()
 
 
-def _model_key() -> tuple[int, ...]:
+def model_key() -> tuple[int, ...]:
     """Model artifact mtimes so rebuilt artifacts refresh the cache."""
+
     def ts(path: Path) -> int:
         return int(path.stat().st_mtime_ns) if path.exists() else 0
 
-    return tuple(
+    per_sex = tuple(
         ts(ARTIFACT_DIR / f.replace("{sex}", sex))
         for f in (
             "logistic_{sex}_calibrated.joblib",
@@ -68,6 +73,15 @@ def _model_key() -> tuple[int, ...]:
         )
         for sex in ("female", "male")
     )
+    # The metrics files carry the screening thresholds, so a re-evaluated run
+    # has to invalidate the caches too. Keeping one key for every cache in this
+    # module is what stops a stale threshold outliving its model: the threshold
+    # lookup used to be cached on the sex alone and served the old cut-off
+    # until the process restarted.
+    shared = tuple(
+        ts(ARTIFACT_DIR / name) for name in ("metrics.json", "sex_models_metrics.json")
+    )
+    return per_sex + shared
 
 
 @lru_cache(maxsize=2)
@@ -137,30 +151,45 @@ def reference_distribution(sex: str, version: tuple) -> dict:
 
 def percentile_of(probability: float, sex: str) -> float:
     """Share of held-out respondents of this sex with a lower predicted risk."""
-    values = reference_distribution(sex, _model_key())["values"]
+    values = reference_distribution(sex, model_key())["values"]
     return 100.0 * float(np.searchsorted(values, probability) / len(values))
 
 
-@lru_cache(maxsize=2)
-def screening_threshold(sex: str) -> float:
-    """The tuned screening cut-off for this sex, from the evaluation artifacts.
+@lru_cache(maxsize=4)
+def screening_threshold(sex: str, version: tuple) -> float:
+    """The tuned screening cut-off for this sex.
 
-    Falls back to the pooled logistic threshold, and finally to 0.5, so a
-    partially built artifact set still yields a usable answer.
+    Read from the sex model's own artifact, because that is the model being
+    scored. This took the pooled logistic's cut-off for both sexes until the
+    sex models started publishing their own: the deployed probabilities sit on
+    different scales per sex, so one shared number overshot the 80% sensitivity
+    target for women and undershot it for men.
+
+    Falls back to the pooled threshold when the sex artifact predates the
+    per-sex operating points, and finally to 0.5, so a partially built artifact
+    set still yields a usable answer.
     """
-    path = ARTIFACT_DIR / "metrics.json"
-    if path.exists():
-        metrics = json.loads(path.read_text())
-        block = metrics.get("logistic", {}).get("operating_points", {})
-        chosen = block.get("target_sensitivity", {}).get("threshold")
-        if chosen is not None:
-            return float(chosen)
-    return 0.5
+    sex_metrics = _operating_threshold(
+        ARTIFACT_DIR / "sex_models_metrics.json", sex.capitalize()
+    )
+    if sex_metrics is not None:
+        return sex_metrics
+    pooled = _operating_threshold(ARTIFACT_DIR / "metrics.json", "logistic")
+    return pooled if pooled is not None else 0.5
+
+
+def _operating_threshold(path: Path, block_name: str) -> float | None:
+    """The target-sensitivity cut-off inside one metrics block, if published."""
+    if not path.exists():
+        return None
+    block = json.loads(path.read_text()).get(block_name, {})
+    chosen = block.get("operating_points", {}).get("target_sensitivity", {}).get("threshold")
+    return None if chosen is None else float(chosen)
 
 
 def predict(p: ProfileInput) -> float:
     frame = profile_to_frame(p)
-    return float(load_pipeline(_sex(p), _model_key()).predict_proba(frame)[0, 1])
+    return float(load_pipeline(_sex(p), model_key()).predict_proba(frame)[0, 1])
 
 
 @lru_cache(maxsize=2)
@@ -199,14 +228,16 @@ def _source_variable(encoded_name: str) -> str:
 
 def explain(p: ProfileInput) -> list[dict]:
     """Per-variable log-odds contributions, aggregated from the encoded features."""
-    explainer, pre, names = _load_explainer(_sex(p), _model_key())
+    explainer, pre, names = _load_explainer(_sex(p), model_key())
     frame = profile_to_frame(p)
     values = explainer.shap_values(pre.transform(frame))[0]
 
     # Sum the encoded columns belonging to each source variable. The model is
     # additive in log-odds, so the parts sum to the variable's total effect.
     totals: dict[str, float] = {}
-    for name, value in zip(names, values, strict=False):
+    # strict: a length mismatch between the encoder's names and the SHAP
+    # values means contributions would be dropped without a word.
+    for name, value in zip(names, values, strict=True):
         variable = _source_variable(name)
         totals[variable] = totals.get(variable, 0.0) + float(value)
 
@@ -233,7 +264,7 @@ def _display_value(variable: str, profile: ProfileInput, frame: pd.DataFrame):
 
 def _explain_encoded(p: ProfileInput) -> list[dict]:
     """Unaggregated per-encoded-column contributions, kept for debugging."""
-    explainer, pre, names = _load_explainer(_sex(p), _model_key())
+    explainer, pre, names = _load_explainer(_sex(p), model_key())
     frame = profile_to_frame(p)
     values = explainer.shap_values(pre.transform(frame))[0]
     order = np.argsort(-np.abs(values))

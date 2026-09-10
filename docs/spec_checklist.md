@@ -1,8 +1,9 @@
 # Final Review Checklist
 
-Checklist covering the implementation plan (§8 milestones and the 9-page
-application spec). Status reflects the state of the repository at the end of
-Phase 9.
+Checklist covering the implementation plan (§8 milestones and the application
+spec). Status reflects the current state of the repository, not the state at
+the end of Phase 9 — several items below were revised after the initial build
+(see the departures table in [implementation_plan.md](implementation_plan.md)).
 
 ## 1. Scaffolding
 
@@ -15,12 +16,14 @@ Phase 9.
 
 ## 2. Data pipeline
 
-- [x] Download + sha256 manifest for 8 cycles (2005-2006 … 2017-2020 pre-pandemic).
+- [x] Download + sha256 manifest for 9 cycles (2005-2006 … 2021-2023); 7 are
+      analytic, 2 are dataset-only reference surfaces.
 - [x] Per-cycle validation (`read_xpt` tiny-zero fix, expected columns, fail-loud).
 - [x] Cleaning/harmonisation: sleep (`SLD010H` → `SLD012`), smoking, alcohol,
       diabetes (`Borderline` preserved), missing codes (77/99).
 - [x] SEQN merge, cycle gating via `configs/variables.yaml`, strict schema check.
-- [x] `data/processed/analytical_dataset.parquet` (48,981 rows × 63 cols),
+- [x] `data/processed/analytical_dataset.parquet` (56,790 rows × 66 cols;
+      43,412 in the 7 analytic cycles),
       `missingness_report.csv`, `dataset_metadata.json`.
 - [x] No target leakage: DPQ030 excluded, PHQ-9 computed from 9 items,
       complete-case outcome only.
@@ -56,19 +59,24 @@ Phase 9.
       (`app/backend/inference.py`); contract test asserts female vs male results differ.
 - [x] Sex-stratified adjusted ORs: `reports/eda/adjusted_model_{female,male}.csv`.
 
-## 6. Application (9 pages)
+## 6. Application (7 pages)
+
+The spec called for nine pages. Nine nav items with two overlapping pairs was
+not navigable, so Methodology, Ethics and Data were merged into one Methods
+page and their old routes redirect into it rather than 404.
 
 | Page | Route | Backend endpoint | Status |
 |---|---|---|---|
-| Home | `/` | `/api/dataset` | [x] |
-| Explorer | `/explorer` | `/api/explorer` | [x] |
+| Home | `/` | `/api/dataset`, `/api/findings` | [x] |
+| Research | `/research` | `/api/research`, `/api/findings` | [x] |
+| Explorer | `/explorer` | `/api/explorer`, `/api/dataset/by_sex` | [x] |
 | Models | `/models` | `/api/models/summary`, `/api/models/metrics` | [x] |
+| Predict (with explanations) | `/predict` | `/api/predict`, `/api/predict/personas` | [x] |
+| Methods | `/methods` | `/api/methodology`, `/api/ethics` | [x] |
 | Fairness | `/fairness` | `/api/models/fairness` | [x] |
-| Predict (with explanations) | `/predict` | `/api/predict` | [x] |
-| Research | `/research` | `/api/research` | [x] |
-| Methodology | `/methodology` | `/api/methodology` | [x] |
-| Ethics | `/ethics` | `/api/ethics` | [x] |
-| Data / importance | `/data` | `/api/dataset`, `/api/models/importance` | [x] |
+| ~~Methodology~~ | `/methodology` | → redirects to `/methods` | [x] |
+| ~~Ethics~~ | `/ethics` | → redirects to `/methods` | [x] |
+| ~~Data / importance~~ | `/data` | → redirects to `/methods` | [x] |
 
 - [x] FastAPI backend with CORS, Pydantic validation, `Literal` categorical choices.
 - [x] React + TypeScript + Tailwind SPA; Vite dev proxy to backend.
@@ -76,7 +84,8 @@ Phase 9.
 
 ## 7. Tests + quality
 
-- [x] `pytest`: 48 tests (pipeline, EDA/stats, features/models, app contracts).
+- [x] `pytest`: 133 tests (pipeline, EDA/stats, features/models, app contracts,
+      artifact/deployment contracts).
 - [x] `ruff check` clean across `src/`, `app/`, `tests/`.
 - [x] Frontend `tsc` + `vite build` clean.
 
@@ -96,10 +105,21 @@ Phase 9.
 - [x] Verified thresholds against official sources (PHQ-9 ≥ 10, Kroenke 2001).
 - [x] No target leakage; documented limitations.
 
-## Known limitations (accepted for v1)
+## Known limitations
 
-- Model fitted unweighted; weighted SEs not PSU/strata cluster-adjusted.
-- Biomarkers (HbA1c, HDL, hs-CRP, grip) and labor-force status added to the pooled
-  dataset for the Data/Explorer pages but not yet used as ML features.
+Resolved since v1:
+
+- ~~Model fitted unweighted; weighted SEs not PSU/strata cluster-adjusted.~~
+  Weights are now applied to estimation *and* model fitting, with design-based
+  variance via Taylor linearization on PSU/strata (design effect ~2.6).
+
+Still open:
+
+- Physical activity is unmeasured for 2005-2006 (11.5% of the modelling
+  sample): dropped by the statistics path, median-imputed inside the model
+  pipeline. See [dataset_selection.md](dataset_selection.md).
+- Biomarkers (HbA1c, HDL, hs-CRP, grip) and labor-force status are in the pooled
+  dataset for the Explorer and treatment-gap analysis but not used as ML features.
 - `sleep_hours_weekend` (2017-2018 only) excluded from models.
+- Replicate-weight variance is not implemented.
 - Port 8001 must be free (or proxy target updated) to run backend + frontend together.

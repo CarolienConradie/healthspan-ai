@@ -1,6 +1,6 @@
 # Model Cards — HealthSpan AI
 
-*Generated from artifacts on 2026-08-18 by `healthspan-model-card`. Do not edit by hand.*
+*Generated from artifacts on 2026-09-10 by `healthspan-model-card`. Do not edit by hand.*
 
 Research/education only. These models estimate the *likelihood* of elevated
 depressive symptoms (PHQ-9 ≥ 10) from self-reported survey data. They are not
@@ -97,6 +97,19 @@ Calibration method is **selected empirically per sex** on held-out Brier
 score rather than fixed in advance; isotonic and sigmoid are both fitted
 and the better one kept. They do not agree across sexes, which is why
 the choice is made rather than assumed.
+
+### Screening cut-off
+
+Each sex is scored against a cut-off tuned on its **own** out-of-fold
+training predictions for the 80% sensitivity target. A single pooled
+cut-off does not transfer here: the calibrated probabilities sit on
+different scales per sex, so one shared number overshoots the target
+for women — flagging over half of them — and undershoots it for men.
+
+| Model | Threshold | Sensitivity | Specificity | PPV | Flagged |
+|---|---|---|---|---|---|
+| Female | 0.0774 | 0.796 | 0.673 | 0.214 | 0.374 |
+| Male | 0.0434 | 0.829 | 0.654 | 0.117 | 0.371 |
 
 ### Calibration (pooled models)
 

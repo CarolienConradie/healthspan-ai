@@ -13,6 +13,13 @@ artifacts/models/X_train.parquet
 artifacts/models/X_test.parquet
 artifacts/models/y_train.npy
 artifacts/models/*_test_prob.npy
+# ...except the two the API reads on every /api/predict: reference_distribution
+# uses them to place a prediction among real respondents. This pattern used to
+# drop them, which left the image serving 500s from an otherwise healthy
+# container. app/backend/artifacts.py lists what the runtime needs, and CI
+# checks that each of those files survives the build context.
+!artifacts/models/logistic_female_calibrated_test_prob.npy
+!artifacts/models/logistic_male_calibrated_test_prob.npy
 
 # Local environments and caches
 .venv

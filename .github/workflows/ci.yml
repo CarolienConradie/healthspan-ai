@@ -37,7 +37,7 @@ jobs:
             --cov=src --cov=app \
             --cov-report=term-missing \
             --cov-report=xml \
-            --cov-fail-under=43
+            --cov-fail-under=45
 
       - name: Upload coverage
         if: always()
@@ -115,6 +115,18 @@ jobs:
           echo "status $code"
           test "$code" = "503"
 
+      # Predict reads more than the estimator, and the artifact-loading calls
+      # have to sit inside the route's guard. When they did not, a half-built
+      # artifact set escaped as a 500 with a stack trace.
+      - name: Predict degrades with 503, not 500
+        run: |
+          code=$(curl -s -o /tmp/predict.json -w '%{http_code}' \
+            -X POST http://localhost:8000/api/predict \
+            -H 'Content-Type: application/json' -d '{"sex":"Female"}')
+          cat /tmp/predict.json; echo
+          echo "status $code"
+          test "$code" = "503"
+
       - name: OpenAPI schema is served
         run: curl -sf http://localhost:8000/openapi.json | grep -q '/api/predict'
 
@@ -125,3 +137,55 @@ jobs:
       - name: Stop container
         if: always()
         run: docker rm -f healthspan || true
+
+  context:
+    name: Image ships the artifacts the API loads
+    runs-on: ubuntu-latest
+    # The image is built from a checkout where the pipeline has already run, so
+    # every artifact exists locally and a .dockerignore pattern that quietly
+    # drops one is invisible until production. That is how the reference
+    # distributions behind /api/predict came to be excluded by the pattern that
+    # keeps the training probability dumps out of the image.
+    #
+    # The other Docker job cannot catch it: CI has no artifacts, so the route
+    # correctly degrades to 503 there whether or not the pattern is right.
+    # Instead, stand a placeholder at every path the runtime opens and ask
+    # Docker itself which of them survive the build context.
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Place a stand-in for every runtime artifact
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from app.backend.artifacts import RUNTIME_FILES
+          for rel in RUNTIME_FILES:
+              path = Path(rel)
+              path.parent.mkdir(parents=True, exist_ok=True)
+              if not path.exists():
+                  path.write_bytes(b"")
+              print("stand-in:", rel)
+          PY
+
+      - name: Every runtime artifact reaches the image
+        run: |
+          # Mirrors the artifact-bearing COPY lines in the real Dockerfile.
+          printf 'FROM busybox\nCOPY artifacts/ /probe/artifacts/\nCOPY reports/ /probe/reports/\n' \
+            > Dockerfile.probe
+          docker build -f Dockerfile.probe -t healthspan-probe .
+          docker run --rm healthspan-probe find /probe -type f \
+            | sed 's|^/probe/||' | sort > present.txt
+          python3 -c \
+            "from app.backend.artifacts import RUNTIME_FILES; print('\n'.join(sorted(RUNTIME_FILES)))" \
+            > required.txt
+          missing=$(comm -23 required.txt present.txt)
+          if [ -n "$missing" ]; then
+            echo "::error::.dockerignore excludes files the API loads at runtime:"
+            echo "$missing"
+            echo "Add a '!' exception for each, or narrow the pattern that matched it."
+            exit 1
+          fi
+          echo "all $(wc -l < required.txt) runtime artifacts reach the image"

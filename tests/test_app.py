@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -174,6 +176,169 @@ def test_ready_reports_missing_artifacts(tmp_path, monkeypatch):
     monkeypatch.delenv("ARTIFACTS_DIR")
     importlib.reload(paths)
     importlib.reload(main_module)
+
+
+def _reload_backend(artifacts_root):
+    """Rebuild the module-level paths in the backend against a fresh root."""
+    import importlib
+
+    from src.utils import paths
+
+    importlib.reload(paths)
+    from app.backend import main as main_module
+
+    importlib.reload(main_module)
+    return main_module
+
+
+def _lay_out(root, relative_files):
+    """Create empty stand-ins under `root` for repo-relative artifacts/ paths."""
+    for rel in relative_files:
+        path = root / Path(rel).relative_to("artifacts")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"")
+
+
+def test_ready_checks_every_artifact_the_runtime_loads(tmp_path, monkeypatch):
+    """Readiness must cover the whole runtime set, not just the estimators.
+
+    It once listed the two models but neither the reference distributions nor
+    the SHAP background sets, so a container missing them reported itself
+    healthy and then returned 500 from /api/predict. Withholding one file at a
+    time is what pins that down: any path in the registry that /api/ready does
+    not consult leaves it claiming ready with the file absent.
+
+    Scoped to the artifacts/-rooted files because those are the ones
+    ARTIFACTS_DIR can relocate; the report files live at a fixed repo path.
+    """
+    from app.backend.artifacts import EXPLAINABILITY_FILES, MODEL_FILES
+
+    under_artifacts = EXPLAINABILITY_FILES + MODEL_FILES
+    monkeypatch.setenv("ARTIFACTS_DIR", str(tmp_path))
+
+    for withheld in under_artifacts:
+        root = tmp_path / Path(withheld).name  # a fresh root per case
+        _lay_out(root, [f for f in under_artifacts if f != withheld])
+        monkeypatch.setenv("ARTIFACTS_DIR", str(root))
+        main_module = _reload_backend(root)
+
+        body = TestClient(main_module.app).get("/api/ready").json()
+        assert body["ready"] is False, f"/api/ready ignores {withheld}"
+
+    monkeypatch.delenv("ARTIFACTS_DIR")
+    _reload_backend(None)
+
+
+def test_predict_degrades_to_503_when_an_artifact_is_missing(tmp_path, monkeypatch):
+    """A half-built artifact set must 503, not 500.
+
+    The models can load while the files predict needs alongside them do not —
+    precisely what the Docker image shipped, since a .dockerignore pattern
+    dropped the reference distributions. The reference and threshold lookups
+    sat outside the FileNotFoundError guard, so that state escaped as a stack
+    trace instead of the 503 that names the command to run.
+    """
+    monkeypatch.setenv("ARTIFACTS_DIR", str(tmp_path))
+    main_module = _reload_backend(tmp_path)
+
+    missing = tmp_path / "models" / "logistic_female_calibrated_test_prob.npy"
+    inference = main_module.inference
+    # The estimator loads; the distribution beside it does not.
+    monkeypatch.setattr(inference, "predict", lambda profile: 0.1)
+    monkeypatch.setattr(inference, "explain", lambda profile: [])
+    monkeypatch.setattr(inference, "model_key", lambda: ())
+
+    def _absent(*args, **kwargs):
+        raise FileNotFoundError(2, "No such file or directory", str(missing))
+
+    monkeypatch.setattr(inference, "reference_distribution", _absent)
+
+    client = TestClient(main_module.app, raise_server_exceptions=False)
+    response = client.post("/api/predict", json={"sex": "Female"})
+
+    assert response.status_code == 503, "a missing artifact escaped as a 500"
+    detail = response.json()["detail"]
+    assert detail["error"] == "model_unavailable"
+    assert detail["missing"] == missing.name
+    assert "healthspan-sex-models" in detail["hint"]
+
+    monkeypatch.delenv("ARTIFACTS_DIR")
+    _reload_backend(None)
+
+
+def test_screening_threshold_is_read_per_sex(tmp_path, monkeypatch):
+    """Each sex is scored against its own cut-off, not the pooled one.
+
+    The lookup took a `sex` argument and ignored it, returning the pooled
+    logistic's threshold for everyone. Because the deployed probabilities sit
+    on different scales per sex, that one number missed the sensitivity target
+    in opposite directions. Distinct per-sex values in the artifact must reach
+    the caller distinctly.
+    """
+    import importlib
+    import json
+
+    monkeypatch.setenv("ARTIFACTS_DIR", str(tmp_path))
+    from src.utils import paths
+
+    importlib.reload(paths)
+    from app.backend import inference as inference_module
+
+    importlib.reload(inference_module)
+
+    models = tmp_path / "models"
+    models.mkdir(parents=True, exist_ok=True)
+    (models / "sex_models_metrics.json").write_text(
+        json.dumps(
+            {
+                "Female": {"operating_points": {"target_sensitivity": {"threshold": 0.11}}},
+                "Male": {"operating_points": {"target_sensitivity": {"threshold": 0.04}}},
+            }
+        )
+    )
+    (models / "metrics.json").write_text(
+        json.dumps({"logistic": {"operating_points": {"target_sensitivity": {"threshold": 0.99}}}})
+    )
+
+    key = inference_module.model_key()
+    assert inference_module.screening_threshold("female", key) == 0.11
+    assert inference_module.screening_threshold("male", key) == 0.04
+
+    # Without per-sex operating points, the pooled cut-off is the fallback
+    # rather than a hard failure — older artifact sets still serve.
+    (models / "sex_models_metrics.json").write_text(json.dumps({"Female": {}, "Male": {}}))
+    stale = inference_module.model_key()
+    assert inference_module.screening_threshold("female", stale) == 0.99
+
+    monkeypatch.delenv("ARTIFACTS_DIR")
+    importlib.reload(paths)
+    importlib.reload(inference_module)
+
+
+@requires_artifacts
+def test_screening_threshold_hits_its_target_for_both_sexes(client):
+    """The published cut-off must actually achieve ~80% sensitivity per sex.
+
+    The point of tuning a threshold is the operating point it buys. Asserting a
+    band rather than a constant: the value moves whenever the models are
+    refitted, and a test pinned to the number would test the fixture.
+    """
+    import json
+
+    from src.utils.paths import model_artifacts_dir
+
+    metrics = json.loads((model_artifacts_dir() / "sex_models_metrics.json").read_text())
+    for sex in ("Female", "Male"):
+        point = metrics[sex]["operating_points"]["target_sensitivity"]
+        assert 0.74 <= point["sensitivity"] <= 0.86, f"{sex} misses the 0.80 target"
+        assert point["threshold"] < 0.5
+
+    female = metrics["Female"]["operating_points"]["target_sensitivity"]["threshold"]
+    male = metrics["Male"]["operating_points"]["target_sensitivity"]["threshold"]
+    # Men's prevalence is roughly half women's and the calibrator maps to it,
+    # so a genuinely per-sex cut-off must sit lower for men. Equal values would
+    # mean the pooled threshold had crept back in.
+    assert male < female
 
 
 @requires_artifacts

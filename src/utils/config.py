@@ -116,8 +116,7 @@ class ProjectConfig:
         return cycle.file_name(stem)
 
     def variable_specs(self, domain: str | None = None) -> list[VariableSpec]:
-        specs = [v for v in self.variables.values() if domain is None or v.domain == domain]
-        return specs
+        return [v for v in self.variables.values() if domain is None or v.domain == domain]
 
 
 def load_config(path: Path | None = None, variables_path: Path | None = None) -> ProjectConfig:
@@ -182,19 +181,19 @@ def seed_from_env() -> int:
 
 
 def set_random_seed(seed: int | None = None) -> int:
-    """Set global seeds for numpy, python, and sklearn. Returns the seed used."""
+    """Seed python and numpy globally. Returns the seed used.
+
+    sklearn has no global seed to set: its estimators draw from numpy's global
+    RandomState unless given an explicit ``random_state``, which seeding numpy
+    above already covers. This used to call ``check_random_state(seed)`` and
+    discard the result — that constructs a RandomState and sets nothing, so it
+    read as sklearn being handled when it was not.
+    """
     import numpy as np
 
     seed = seed or seed_from_env()
     random.seed(seed)
     np.random.seed(seed)
-    try:
-        import sklearn  # noqa: F401
-        from sklearn.utils import check_random_state
-
-        check_random_state(seed)
-    except ImportError:
-        pass
     return seed
 
 

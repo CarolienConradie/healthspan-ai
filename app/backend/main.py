@@ -81,14 +81,23 @@ def ready() -> dict:
     Distinct from /api/health, which only says the process is up. This tells a
     deployment (and the frontend) whether the model-backed routes will work.
     """
+    models = model_artifacts_dir()
     artifacts = {
         "eda_summary": EDA_SUMMARY,
         "train_summary": TRAIN_SUMMARY,
         "metrics": METRICS,
         "fairness": FAIRNESS,
         "global_importance": GLOBAL_IMPORTANCE,
-        "model_female": model_artifacts_dir() / "logistic_female_calibrated.joblib",
-        "model_male": model_artifacts_dir() / "logistic_male_calibrated.joblib",
+        "model_female": models / "logistic_female_calibrated.joblib",
+        "model_male": models / "logistic_male_calibrated.joblib",
+        # /api/predict needs more than the estimator: the held-out
+        # probabilities that place a prediction in the population, and the
+        # background sets the SHAP explainer is built on. Reporting ready
+        # without them once let a container serve 500s while claiming health.
+        "reference_female": models / "logistic_female_calibrated_test_prob.npy",
+        "reference_male": models / "logistic_male_calibrated_test_prob.npy",
+        "explain_background_female": models / "X_test_female.parquet",
+        "explain_background_male": models / "X_test_male.parquet",
     }
     present = {name: path.is_file() for name, path in artifacts.items()}
     return {
@@ -144,9 +153,18 @@ def importance() -> dict:
 
 @app.post("/api/predict", response_model=PredictResponse)
 def predict(profile: ProfileInput) -> PredictResponse:
+    sex = profile.sex.lower()
+    # Every artifact read for this response sits inside the guard. The
+    # reference distribution and threshold used to be fetched after it, so a
+    # partially built artifact set — models present, distributions missing —
+    # escaped as a 500 with a stack trace instead of the 503 that names the
+    # command to run. That is exactly the state the Docker image shipped in.
     try:
         probability = inference.predict(profile)
         explanation = inference.explain(profile)
+        reference = inference.reference_distribution(sex, inference.model_key())
+        threshold = inference.screening_threshold(sex, inference.model_key())
+        percentile = inference.percentile_of(probability, sex)
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=503,
@@ -156,9 +174,6 @@ def predict(profile: ProfileInput) -> PredictResponse:
                 "hint": "Run `healthspan-train` then `healthspan-sex-models`.",
             },
         ) from exc
-    sex = profile.sex.lower()
-    reference = inference.reference_distribution(sex, inference._model_key())
-    threshold = inference.screening_threshold(sex)
     return PredictResponse(
         probability=probability,
         # Compared against the tuned screening threshold, not 0.5. At ~9%
@@ -167,7 +182,7 @@ def predict(profile: ProfileInput) -> PredictResponse:
         predicted_elevated=probability >= threshold,
         explanation=explanation,
         disclaimer=inference.DISCLAIMER,
-        percentile=inference.percentile_of(probability, sex),
+        percentile=percentile,
         population_median=reference["median"],
         screening_threshold=threshold,
     )

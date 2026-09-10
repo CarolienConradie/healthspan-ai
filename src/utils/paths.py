@@ -1,7 +1,9 @@
 """Centralised path resolution for the project.
 
-Paths honour the DATA_DIR / MODEL_DIR environment variables (see .env.example)
-and fall back to the repository-relative defaults in configs/pipeline.yaml.
+Paths honour the DATA_DIR / ARTIFACTS_DIR environment variables (and the
+per-layer RAW_DIR / INTERIM_DIR / PROCESSED_DIR / EXTERNAL_DIR overrides); see
+.env.example. They fall back to the repository-relative defaults in
+configs/pipeline.yaml.
 """
 
 from __future__ import annotations
@@ -55,13 +57,6 @@ def processed_dir() -> Path:
 
 def external_dir() -> Path:
     path = _resolve("external")
-    path.mkdir(parents=True, exist_ok=True)
-    return path
-
-
-def models_dir() -> Path:
-    override = os.getenv("MODEL_DIR")
-    path = Path(override) if override else REPO_ROOT / "models"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

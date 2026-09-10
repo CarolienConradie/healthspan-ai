@@ -183,6 +183,29 @@ def build() -> str:
         add("the choice is made rather than assumed.")
         add("")
 
+        points = {
+            sex: sex_metrics[sex]["operating_points"]["target_sensitivity"]
+            for sex in ("Female", "Male")
+            if sex_metrics.get(sex, {}).get("operating_points")
+        }
+        if points:
+            add("### Screening cut-off")
+            add("")
+            add("Each sex is scored against a cut-off tuned on its **own** out-of-fold")
+            add("training predictions for the 80% sensitivity target. A single pooled")
+            add("cut-off does not transfer here: the calibrated probabilities sit on")
+            add("different scales per sex, so one shared number overshoots the target")
+            add("for women — flagging over half of them — and undershoots it for men.")
+            add("")
+            add("| Model | Threshold | Sensitivity | Specificity | PPV | Flagged |")
+            add("|---|---|---|---|---|---|")
+            for sex, op in points.items():
+                add(
+                    f"| {sex} | {op['threshold']:.4f} | {op['sensitivity']:.3f} | "
+                    f"{op['specificity']:.3f} | {op['ppv']:.3f} | {op['flagged_rate']:.3f} |"
+                )
+            add("")
+
     if calibrated:
         add("### Calibration (pooled models)")
         add("")

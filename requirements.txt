@@ -1,5 +1,8 @@
 # HealthSpan AI — Python dependencies
-# Pinned for reproducibility. Generated from pyproject.toml; kept in sync manually.
+# Lower bounds only, mirroring pyproject.toml; kept in sync manually. These are
+# not pins: a fresh install resolves to current releases, so a model pickled
+# against an older scikit-learn may warn or fail to load. Pin exact versions
+# here if you need a byte-reproducible environment.
 
 numpy>=1.26
 pandas>=2.2
