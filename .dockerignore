@@ -22,27 +22,27 @@ artifacts/models/*_test_prob.npy
 !artifacts/models/logistic_male_calibrated_test_prob.npy
 
 # Local environments and caches
-.venv
-venv
-node_modules
+**/.venv
+**/venv
+**/node_modules
 app/frontend/node_modules
 app/frontend/dist
-__pycache__
-*.pyc
-.pytest_cache
-.ruff_cache
-.mypy_cache
-htmlcov
-.coverage
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/htmlcov
+**/.coverage
 
 # VCS / editor / OS
 .git
 .github
-.idea
-.vscode
-.DS_Store
+**/.idea
+**/.vscode
+**/.DS_Store
 
 # Not needed in the API image
-notebooks
-tests
-docs
+**/notebooks
+**/tests
+**/docs
