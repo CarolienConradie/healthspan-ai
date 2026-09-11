@@ -79,9 +79,64 @@ function PercentileBar({ percentile }: { percentile: number }) {
   );
 }
 
-function featureLabel(name: string): string {
-  const clean = name.replace(/^(num|bin|cat)__/, "").replace(/_/g, " ");
-  return clean;
+// Reader-facing names, keyed by the variable the API reports. Anything not
+// listed falls back to its raw name with the underscores spaced out.
+const FEATURE_NAMES: Record<string, string> = {
+  age_years: "Age",
+  sex: "Sex",
+  race_ethnicity: "Race / ethnicity",
+  education: "Education",
+  marital_status: "Marital status",
+  poverty_income_ratio: "Income-to-poverty ratio",
+  sleep_hours: "Sleep (hours/night)",
+  told_trouble_sleeping: "Trouble sleeping (told a doctor)",
+  daytime_sleepiness: "Daytime sleepiness",
+  snoring_frequency: "Snoring",
+  snort_stop_breathing_frequency: "Snorting or stopping breathing",
+  sedentary_minutes: "Sitting (minutes/day)",
+  pa_any_active: "Physically active",
+  pa_total_met_min: "Activity (MET-minutes/week)",
+  smoking_status: "Smoking",
+  drinking_frequency: "Drinking frequency",
+  drinks_per_day_when_drinking: "Drinks per drinking day",
+  diabetes_status: "Diabetes",
+  bmi: "BMI",
+  waist_circumference: "Waist (cm)",
+  systolic_bp: "Systolic BP",
+  diastolic_bp: "Diastolic BP",
+  condition_count: "Chronic conditions (count)",
+};
+
+// Yes/no variables, which the model sees as 0/1. Their effect often comes from
+// the *absence* — an inactive profile is pushed up by "physically active = 0" —
+// so a row that names the variable without the answer reads backwards: a red
+// "physically active" bar looks like activity raised the risk, the opposite of
+// what the model found. Every row now carries the profile's answer.
+function isFlag(feature: string): boolean {
+  return (
+    feature === "pa_any_active" ||
+    (feature.startsWith("condition_") && feature !== "condition_count")
+  );
+}
+
+export function featureLabel(name: string): string {
+  const clean = name.replace(/^(num|bin|cat)__/, "");
+  if (FEATURE_NAMES[clean]) return FEATURE_NAMES[clean];
+  if (clean.startsWith("condition_")) {
+    const condition = clean.slice("condition_".length).replace(/_/g, " ");
+    return condition.charAt(0).toUpperCase() + condition.slice(1);
+  }
+  return clean.replace(/_/g, " ");
+}
+
+export function formatAnswer(feature: string, value: number | string | null): string {
+  if (value === null || value === "") return "—";
+  const clean = feature.replace(/^(num|bin|cat)__/, "");
+  if (isFlag(clean)) return Number(value) >= 0.5 ? "Yes" : "No";
+  if (typeof value === "number") {
+    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  }
+  return value;
 }
 
 export default function Predict() {
@@ -355,7 +410,12 @@ export default function Predict() {
                 return (
                   <div key={i}>
                     <div className="flex justify-between text-xs text-slate-600">
-                      <span>{featureLabel(item.feature)}</span>
+                      <span>
+                        {featureLabel(item.feature)}:{" "}
+                        <span className="font-medium text-ink-900">
+                          {formatAnswer(item.feature, item.value)}
+                        </span>
+                      </span>
                       <span className="font-mono">
                         {item.contribution > 0 ? "+" : ""}
                         {item.contribution.toFixed(2)}

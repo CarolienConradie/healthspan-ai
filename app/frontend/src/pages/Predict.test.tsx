@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import Predict, { missRatio } from "./Predict";
+import Predict, { featureLabel, formatAnswer, missRatio } from "./Predict";
 import type { PredictResponse } from "../lib/types";
 
 const RESULT: PredictResponse = {
@@ -127,6 +127,60 @@ describe("errors", () => {
       expect(screen.getByText(/503/)).toBeInTheDocument(),
     );
     expect(screen.queryByText(/Disclaimer:/)).not.toBeInTheDocument();
+  });
+});
+
+describe("factor rows carry the profile's answer", () => {
+  // An inactive profile is pushed up by pa_any_active = 0. The row used to show
+  // only "pa any active  +0.30" in red, which reads as *activity raised the
+  // risk* — the opposite of what the model found, and of the project's own
+  // published result that activity is protective. Naming the answer fixes it.
+  it("reads an inactive profile as inactive, not as activity raising risk", async () => {
+    mockApi({
+      explanation: [{ feature: "pa_any_active", value: 0, contribution: 0.3 }],
+    });
+    render(<Predict />);
+    await runModel();
+    const row = await screen.findByText(/Physically active:/);
+    expect(row).toHaveTextContent("Physically active: No");
+    expect(document.body.textContent).not.toMatch(/pa any active/i);
+  });
+
+  it("does the same for conditions the profile does not have", async () => {
+    mockApi({
+      explanation: [{ feature: "condition_asthma", value: 0, contribution: 0.02 }],
+    });
+    render(<Predict />);
+    await runModel();
+    expect(await screen.findByText(/Asthma:/)).toHaveTextContent("Asthma: No");
+  });
+});
+
+describe("featureLabel / formatAnswer", () => {
+  it("turns the model's 0/1 flags into yes/no", () => {
+    expect(formatAnswer("pa_any_active", 0)).toBe("No");
+    expect(formatAnswer("pa_any_active", 1)).toBe("Yes");
+    expect(formatAnswer("condition_heart_attack", 1)).toBe("Yes");
+  });
+
+  it("leaves a count as a number, even though it shares the condition_ prefix", () => {
+    expect(formatAnswer("condition_count", 2)).toBe("2");
+  });
+
+  it("formats numbers and passes categorical answers through", () => {
+    expect(formatAnswer("sleep_hours", 5)).toBe("5");
+    expect(formatAnswer("bmi", 28.13)).toBe("28.1");
+    expect(formatAnswer("marital_status", "Married")).toBe("Married");
+    expect(formatAnswer("bmi", null)).toBe("—");
+  });
+
+  it("names variables for a reader", () => {
+    expect(featureLabel("pa_any_active")).toBe("Physically active");
+    // No colon inside a label: the row appends ": <answer>" after it.
+    expect(featureLabel("told_trouble_sleeping")).toBe("Trouble sleeping (told a doctor)");
+    expect(featureLabel("condition_heart_attack")).toBe("Heart attack");
+    // Unlisted variables stay readable rather than disappearing.
+    expect(featureLabel("some_new_variable")).toBe("some new variable");
   });
 });
 
