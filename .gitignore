@@ -52,3 +52,6 @@ app/frontend/.next/
 # Logs
 *.log
 logs/
+
+# AI tool configs
+.claude/
