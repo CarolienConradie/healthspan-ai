@@ -280,3 +280,7 @@ models returns an actionable 503 rather than a stack trace.
 
 - NHANES 2005–2023 public data, CDC/NCHS (models trained on 2005–2020).
 - Kroenke K, Spitzer RL, Williams JB. The PHQ-9. *J Gen Intern Med.* 2001;16(9):606–613.
+
+## License
+
+MIT License — see [LICENSE](LICENSE) for details.
