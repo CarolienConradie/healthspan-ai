@@ -1,26 +1,11 @@
-<h1 align="center">HealthSpan AI</h1>
+# HealthSpan AI
 
-<p align="center">
-  <em>An explainable ML platform for sleep, lifestyle and depressive symptoms —
-  built end-to-end on public NHANES data.</em>
-</p>
+Explainable ML platform for sleep, lifestyle and depressive symptoms, built on public NHANES data — per-sex models, SHAP explanations and fairness reporting.
 
-<p align="center">
-  <a href="https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml">
-    <img alt="CI" src="https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml/badge.svg">
-  </a>
-  <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-blue">
-  <img alt="Coverage" src="https://img.shields.io/badge/coverage-47%25-yellow">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-green"></a>
-  <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED">
-</p>
+[![CI](https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<p align="center">
-  <a href="reports/model_cards/model_cards.md">Model card</a> ·
-  <a href="notebooks/01_exploratory_analysis.ipynb">Analysis notebook</a> ·
-  <a href="reports/research_report/eda_statistics_findings.md">Research report</a> ·
-  <a href="docs/ethics.md">Ethics</a>
-</p>
+[Model card](reports/model_cards/model_cards.md) · [Analysis notebook](notebooks/01_exploratory_analysis.ipynb) · [Research report](reports/research_report/eda_statistics_findings.md) · [Ethics](docs/ethics.md)
 
 ---
 
