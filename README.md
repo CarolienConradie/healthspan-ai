@@ -9,7 +9,7 @@ Explainable ML platform for sleep, lifestyle and depressive symptoms, built on p
 
 ---
 
-A full data-science pipeline — raw survey files to deployed, explainable API —
+A full data-science pipeline — raw survey files to a served, explainable API —
 exploring how sleep, physical activity, lifestyle, socioeconomic position and
 health relate to **elevated depressive symptoms** (PHQ-9 ≥ 10) among US adults,
 built entirely with free, public [NHANES](https://www.cdc.gov/nchs/nhanes/) data.
@@ -178,7 +178,7 @@ healthspan-model-card  # regenerate the model card from the artifacts
 Optional hyperparameter search (Optuna, tracked in MLflow):
 
 ```bash
-healthspan-tune        # writes artifacts/models/tuned_params.json
+python -m src.models.tune   # writes artifacts/models/tuned_params.json
 mlflow ui --backend-store-uri sqlite:///artifacts/mlruns/mlflow.db
 ```
 
@@ -240,8 +240,11 @@ ensembles are excluded from the image via `.dockerignore`.
 - Backend: `docker build -t healthspan-api .` then any container host; a Render
   blueprint is included (`render.yaml`).
 - Frontend: Vercel (`app/frontend/vercel.json`; set `VITE_API_BASE` to the API URL).
-- CI: GitHub Actions (`ruff` + `pytest` with a coverage gate + frontend build +
-  Docker build).
+- CI: GitHub Actions — `ruff` + `pytest` with a 45% coverage floor, Vitest + the
+  frontend build, a Docker image that must boot and serve, and a check that the build
+  context ships every file the API reads.
+- Not hosted yet: the image and blueprint are ready, but no Render service or Vercel
+  project exists, so the app runs from a local checkout.
 
 `GET /api/ready` reports which artifacts are present, so a deployment missing its
 models returns an actionable 503 rather than a stack trace.
