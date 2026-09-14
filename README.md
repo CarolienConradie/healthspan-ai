@@ -222,7 +222,7 @@ Open http://localhost:5176.
 ```bash
 ruff check src/ app/ tests/
 pytest tests -q -p no:warnings --cov=src --cov=app
-npm run build          # type-check + production build (app/frontend, Node 20+)
+npm run build          # type-check + production build (app/frontend, Node 22)
 ```
 
 `tests/test_pipeline_smoke.py` runs the real train -> threshold -> evaluate path
