@@ -32,7 +32,14 @@ def at_target_sensitivity(
     target: float = TARGET_SENSITIVITY,
     sample_weight: np.ndarray | None = None,
 ) -> float:
-    """Lowest threshold achieving at least ``target`` recall."""
+    """Largest threshold on the ROC grid that still reaches ``target`` recall.
+
+    roc_curve returns descending thresholds (dropping intermediate ones), so
+    this is the largest retained threshold at which recall first clears the
+    target - a screening cut-off as tight as the curve allows. When the target
+    is unreachable (above the maximum sensitivity), the smallest threshold is
+    returned rather than raising.
+    """
     fpr, tpr, thresholds = roc_curve(y_true, y_prob, sample_weight=sample_weight)
     eligible = np.flatnonzero(tpr >= target)
     if eligible.size == 0:
