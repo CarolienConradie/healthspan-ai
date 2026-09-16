@@ -73,23 +73,10 @@ export interface DelongResult {
   p_value: number;
 }
 
-export interface MetricsResponse {
-  [model: string]: ModelMetrics | Record<string, DelongResult> | Record<string, number>;
-}
-
 export interface TrainSummary {
   train_rows: number;
   test_rows: number;
   features: number;
-}
-
-export interface SplitSummary {
-  strategy: string;
-  train_rows: number;
-  test_rows: number;
-  features: number;
-  train_positive_rate: number;
-  test_positive_rate: number;
 }
 
 export interface FairnessRow {
