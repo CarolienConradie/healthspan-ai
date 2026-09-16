@@ -26,7 +26,8 @@ CONDITIONS = [
 # Population defaults, so a caller can submit a partial profile and the API
 # fills the rest with a typical NHANES adult rather than rejecting the request.
 # Numeric values are medians and categorical values are modes over the analytic
-# cycles (2005-2020); regenerate with `healthspan-defaults` if the data changes.
+# cycles (2005-2020), captured at authoring time. They must be revisited when
+# the dataset or its analytic cycle set changes.
 # These are population reference points, NOT a claim about any individual.
 DEFAULTS = {
     "age_years": 50.0,
