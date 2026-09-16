@@ -80,19 +80,19 @@ def _pooled(version: int) -> pd.DataFrame:
 
 
 @lru_cache(maxsize=1)
-def _analytics(version: int) -> pd.DataFrame:
-    raw = _pooled(version)
+def _analytics(version: tuple) -> pd.DataFrame:
+    raw = _pooled(version[0])
     raw = raw[raw["cycle"].isin(get_config().analytic_cycle_labels())]
     return _prepare(raw)
 
 
 @lru_cache(maxsize=1)
-def _extended(version: int) -> pd.DataFrame:
-    return _prepare(_pooled(version))
+def _extended(version: tuple) -> pd.DataFrame:
+    return _prepare(_pooled(version[0]))
 
 
 @lru_cache(maxsize=1)
-def _explorer_by_sex(version: int) -> list[dict]:
+def _explorer_by_sex(version: tuple) -> list[dict]:
     df = _extended(version)
     records = []
     for grouping in GROUP_VARIABLES:
@@ -111,7 +111,8 @@ def _explorer_by_sex(version: int) -> list[dict]:
 
 
 def explorer_by_sex() -> list[dict]:
-    return _explorer_by_sex(_cache_key()[0])
+    version = _cache_key()
+    return _explorer_by_sex(version)
 
 
 @lru_cache(maxsize=1)
@@ -137,7 +138,7 @@ def _adjusted_by_sex(version: tuple) -> dict[str, dict]:
 
 @lru_cache(maxsize=1)
 def _dataset_by_sex(version: tuple) -> dict:
-    df = _analytics(version[0])
+    df = _analytics(version)
     overall = weighted_proportion(df, OUTCOME).iloc[0]
     by_sex = weighted_proportion(df, OUTCOME, "sex")
     prevalence = {

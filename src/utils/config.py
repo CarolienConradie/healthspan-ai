@@ -20,6 +20,15 @@ load_dotenv()
 CONFIG_DIR = REPO_ROOT / "configs"
 
 
+def config_path() -> Path:
+    """Path to the pipeline config, for cache invalidation by consumers."""
+    return CONFIG_DIR / "pipeline.yaml"
+
+
+def variables_path() -> Path:
+    return CONFIG_DIR / "variables.yaml"
+
+
 @dataclass(frozen=True)
 class Cycle:
     label: str
@@ -119,13 +128,13 @@ class ProjectConfig:
         return [v for v in self.variables.values() if domain is None or v.domain == domain]
 
 
-def load_config(path: Path | None = None, variables_path: Path | None = None) -> ProjectConfig:
-    pipeline_path = path or (CONFIG_DIR / "pipeline.yaml")
-    variables_path = variables_path or (CONFIG_DIR / "variables.yaml")
+def load_config(path: Path | None = None, variables_file: Path | None = None) -> ProjectConfig:
+    pipeline_path = path or config_path()
+    variables_file = variables_file or variables_path()
 
     with pipeline_path.open() as fh:
         pipeline = yaml.safe_load(fh)
-    with variables_path.open() as fh:
+    with variables_file.open() as fh:
         variables_yaml = yaml.safe_load(fh)
 
     cycles = [Cycle(**c) for c in pipeline["cycles"]]
@@ -198,15 +207,32 @@ def set_random_seed(seed: int | None = None) -> int:
 
 
 _default_config: ProjectConfig | None = None
-
-
-def config_path() -> Path:
-    """Path to the pipeline config, for cache invalidation by consumers."""
-    return CONFIG_DIR / "pipeline.yaml"
+_default_mtime: int | None = None
 
 
 def get_config() -> ProjectConfig:
-    global _default_config
-    if _default_config is None:
-        _default_config = load_config()
+    """Return the pipeline config, reloading if the config files changed.
+
+    The backend caches derived tables on the config file's mtime (see
+    ``app.backend.explorer_data._cache_key``), which is only sound if an edit to
+    the config actually reaches this loader. Track the next expected mtime and
+    reload when it moves, so a config edit is picked up without a restart.
+    """
+    global _default_config, _default_mtime
+    path = config_path()
+    mtime = int(path.stat().st_mtime_ns) if path.exists() else None
+    if _default_config is None or mtime != _default_mtime:
+        _default_config = load_config(path, variables_path())
+        _default_mtime = mtime
     return _default_config
+
+
+def reset_config() -> None:
+    """Drop the cached config so the next call reloads from disk.
+
+    Tests that point ``config_path`` at a temp file need this before the mtime
+    guard can observe a config change.
+    """
+    global _default_config, _default_mtime
+    _default_config = None
+    _default_mtime = None
