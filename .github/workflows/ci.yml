@@ -70,6 +70,8 @@ jobs:
           cache-dependency-path: app/frontend/package-lock.json
       - name: Install
         run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Unit tests
         run: npm test
       - name: Build
