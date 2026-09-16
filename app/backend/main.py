@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -26,11 +27,20 @@ app = FastAPI(
     version="0.1.0",
 )
 
+# Browsers enforce the same-origin policy, so a deployment must explicitly
+# allow the origin serving the frontend. The default is the two local dev
+# origins; a hosted API sets CORS_ORIGINS to its frontend's origin(s) to avoid
+# accepting arbitrary websites. No credentials are used, so "*" would work, but
+# an explicit list keeps the contract visible.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[
+        o.strip()
+        for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+        if o.strip()
+    ],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 EDA_SUMMARY = reports_dir() / "eda" / "eda_summary.json"

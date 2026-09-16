@@ -122,6 +122,32 @@ def test_research_and_methodology(client):
     assert client.get("/api/ethics").status_code == 200
 
 
+def test_cors_allows_only_the_configured_origins(client):
+    """A hosted API must not accept arbitrary browser origins.
+
+    The default allowlist is the two local dev origins. That is the contract
+    CORS_ORIGINS exists to override at deploy time — a wildcard would leave any
+    website able to read responses.
+    """
+    allowed = client.options(
+        "/api/health",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+    denied = client.options(
+        "/api/health",
+        headers={
+            "Origin": "https://evil.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert "access-control-allow-origin" not in denied.headers
+
+
 @requires_artifacts
 def test_predict_valid_profile(client):
     resp = client.post("/api/predict", json=VALID_PROFILE)
