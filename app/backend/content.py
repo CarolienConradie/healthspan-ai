@@ -92,7 +92,7 @@ RESEARCH = {
         "Across US adults (NHANES 2005 to March 2020), 7.8% report elevated depressive "
         "symptoms (PHQ-9 >= 10): 9.8% of women vs 5.7% of men. The strongest "
         "association in both sexes is being told by a doctor that you have trouble "
-        "sleeping (women OR 3.44, men OR 5.18), followed by income and the number "
+        "sleeping (women OR 3.44, men OR 5.34), followed by income and the number "
         "of chronic conditions. Sleep duration is also U-shaped - both short (<6h) "
         "and very long (>=9h) sleep carry a higher likelihood than the 7-8 hour "
         "trough - but it is one of several factors rather than the strongest."

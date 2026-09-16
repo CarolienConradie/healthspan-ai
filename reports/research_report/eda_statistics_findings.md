@@ -18,7 +18,7 @@ It is not medical advice and does not diagnose anyone.
 
 ## Prevalence
 
-- Overall weighted prevalence of elevated depressive symptoms: **7.8%** (95% CI 7.43-8.14).
+- Overall weighted prevalence of elevated depressive symptoms: **7.8%** (95% CI 7.34-8.23).
 - By sex: female **9.8%**, male **5.7%** — women exceed men by ~4 percentage points.
 - By age (peak): women 11.2% at 40-59 (lowest 6.7% at 70-80); men 7.2% at 50-59
   (lowest 4.0% at 70-80).
@@ -137,14 +137,14 @@ separately for women and men (same 25-parameter predictor set, sex term removed)
 
 | Predictor | Women | Men |
 |---|---|---|
-| Told trouble sleeping | **3.44** (3.04-3.89) | **5.18** (4.43-6.06) |
+| Told trouble sleeping | **3.44** (3.00-3.99) | **5.34** (4.43-6.44) |
 | Any physical activity | **0.69** (0.61-0.79) | **0.74** (0.62-0.89) |
 | Sleep hours (per hour) | 0.54 (0.47-0.63) | 0.61 (0.53-0.71) |
 | Condition count (per condition) | 1.23 (1.17-1.29) | 1.33 (1.26-1.41) |
-| Poverty income ratio (per unit) | 0.85 (0.82-0.88) | 0.81 (0.78-0.85) |
+| Poverty income ratio (per unit) | 0.85 (0.82-0.88) | 0.83 (0.78-0.88) |
 
 - **Trouble sleeping is the strongest adjusted association in both sexes**, and is
-  notably stronger in men (5.18 vs 3.44).
+  notably stronger in men (5.34 vs 3.44).
 - Sleep remains U-shaped in both sexes (the quadratic term is significant in both).
 - Physical activity is similarly protective in both sexes (0.69 vs 0.74).
 - The deployed ML model therefore fits and dispatches to a separate model per sex.
