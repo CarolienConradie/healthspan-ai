@@ -116,7 +116,9 @@ RESEARCH = {
     "limitations": [
         "Cross-sectional NHANES data: associations are not causal.",
         "Self-reported sleep, activity, smoking and conditions.",
-        "Standard errors are weighted approximations, not PSU/strata cluster-adjusted.",
+        "The grouped Explorer and findings tables report naive weighted confidence "
+        "intervals (no PSU/strata adjustment), so they are slightly too narrow; "
+        "regressions and the headline estimate are design-adjusted.",
         "PHQ-9 >= 10 indicates elevated symptoms, not a clinical diagnosis.",
     ],
     "figures": RESEARCH_FIGURES,

@@ -2,8 +2,10 @@
 
 All population estimates use the pooled sample weight (WTMEC2YR / n_cycles) so
 that they represent the non-institutionalised US population, not the raw sample.
-Standard errors are design-based approximations computed from the weighted
-residuals (they do not adjust for PSU/strata clustering).
+The standard errors here are the naive weighted approximations: they treat the
+weighted observations as an independent sample and do not adjust for the
+stratified multistage design. The design-based estimator (Taylor linearization,
+clustered on PSU within stratum) lives in ``src.analysis.survey``.
 """
 
 from __future__ import annotations

@@ -1,8 +1,9 @@
 """Survey-weighted logistic regression for population-level associations.
 
 Models are fit as weighted logistic regressions using the pooled sample weights
-(pseudo-likelihood). Standard errors are NOT cluster-adjusted for the complex
-survey design (PSU/strata); this is documented as a limitation in the report.
+(pseudo-likelihood). When the survey design columns are present, standard errors
+are clustered on the primary sampling unit (combined with the stratum, as PSU
+codes repeat across strata) — the standard first-order complex-design correction.
 """
 
 from __future__ import annotations

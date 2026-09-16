@@ -163,9 +163,11 @@ nominally significant; the PA-sex interaction is not. Multiple-testing caveat ap
 
 ## Limitations
 
-- Standard errors are weighted-residual approximations from a pseudo-likelihood GLM with
-  frequency weights; they are **not** PSU/strata cluster-adjusted (no svyglm equivalent).
-  CIs are therefore slightly optimistic.
+- Regression standard errors are clustered on the PSU within stratum (the svyglm-style
+  first-order correction), and the headline prevalence uses design-based Taylor variance.
+  The grouped prevalence tables (Explorer and findings) still report naive weighted
+  confidence intervals — no PSU/strata adjustment — so those subset CIs are slightly
+  too narrow.
 - Cross-sectional: associations are not causal; reverse causation (e.g., depression
   worsening sleep) is possible.
 - Self-reported sleep/PA/sedentary/smoking; trouble-sleeping question asks about
