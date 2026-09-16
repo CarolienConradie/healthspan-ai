@@ -129,6 +129,11 @@ class ExplanationItem(BaseModel):
 
 class PredictResponse(BaseModel):
     probability: float
+    # Which estimator produced the probability: the sex-specific calibrated
+    # model, or the pooled model when the per-sex artifact is missing
+    # (inference.load_pipeline falls back rather than failing). Kept on the
+    # response so a fallback is never silently served as the sex model.
+    model_source: Literal["sex", "pooled"]
     predicted_elevated: bool
     explanation: list[ExplanationItem]
     disclaimer: str

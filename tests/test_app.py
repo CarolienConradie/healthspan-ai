@@ -151,6 +151,57 @@ def test_predict_is_sex_specific(client):
     assert female["probability"] != male["probability"]
 
 
+@requires_artifacts
+def test_predict_discloses_which_model_served_the_prediction(client):
+    """The response must name the model source: sex-specific or pooled."""
+    body = client.post("/api/predict", json=VALID_PROFILE).json()
+
+    assert body["model_source"] == "sex"
+
+
+def test_load_pipeline_discloses_the_pooled_fallback(tmp_path, monkeypatch):
+    """When the per-sex artifact is missing, the fallback must say so.
+
+    load_pipeline serves the pooled estimator rather than failing, so a
+    half-built artifact set still answers. That is only honest if the caller
+    can tell which model produced the probability; the source travels with the
+    pipeline instead of the fallback masquerading as the sex model.
+    """
+    import importlib
+
+    import joblib
+
+    monkeypatch.setenv("ARTIFACTS_DIR", str(tmp_path))
+    from src.utils import paths
+
+    importlib.reload(paths)
+    from app.backend import inference as inference_module
+
+    importlib.reload(inference_module)
+
+    models = tmp_path / "models"
+    models.mkdir(parents=True, exist_ok=True)
+    joblib.dump("sex model", models / "logistic_female_calibrated.joblib")
+    joblib.dump("sex model", models / "logistic_male_calibrated.joblib")
+
+    key = inference_module.model_key()
+    pipe, source = inference_module.load_pipeline("female", key)
+    assert source == "sex"
+
+    # Withdraw the per-sex artifacts and leave only the older pooled model: the
+    # next call must disclose the pooled source, not silently switch.
+    (models / "logistic_female_calibrated.joblib").unlink()
+    (models / "logistic_male_calibrated.joblib").unlink()
+    joblib.dump("pooled model", models / "logistic_calibrated.joblib")
+    stale = inference_module.model_key()
+    pipe, source = inference_module.load_pipeline("female", stale)
+    assert source == "pooled"
+
+    monkeypatch.delenv("ARTIFACTS_DIR")
+    importlib.reload(paths)
+    importlib.reload(inference_module)
+
+
 def test_ready_reports_missing_artifacts(tmp_path, monkeypatch):
     """/api/ready degrades honestly when the training pipeline has not run."""
     monkeypatch.setenv("ARTIFACTS_DIR", str(tmp_path))
@@ -244,7 +295,7 @@ def test_predict_degrades_to_503_when_an_artifact_is_missing(tmp_path, monkeypat
     missing = tmp_path / "models" / "logistic_female_calibrated_test_prob.npy"
     inference = main_module.inference
     # The estimator loads; the distribution beside it does not.
-    monkeypatch.setattr(inference, "predict", lambda profile: 0.1)
+    monkeypatch.setattr(inference, "predict", lambda profile: (0.1, "sex"))
     monkeypatch.setattr(inference, "explain", lambda profile: [])
     monkeypatch.setattr(inference, "model_key", lambda: ())
 

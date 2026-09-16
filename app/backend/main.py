@@ -160,7 +160,7 @@ def predict(profile: ProfileInput) -> PredictResponse:
     # escaped as a 500 with a stack trace instead of the 503 that names the
     # command to run. That is exactly the state the Docker image shipped in.
     try:
-        probability = inference.predict(profile)
+        probability, model_source = inference.predict(profile)
         explanation = inference.explain(profile)
         reference = inference.reference_distribution(sex, inference.model_key())
         threshold = inference.screening_threshold(sex, inference.model_key())
@@ -177,6 +177,7 @@ def predict(profile: ProfileInput) -> PredictResponse:
         ) from exc
     return PredictResponse(
         probability=probability,
+        model_source=model_source,
         # Compared against the tuned screening threshold, not 0.5. At ~9%
         # prevalence a 0.5 cut-off flags almost nobody, so reporting against it
         # told the reader nothing.

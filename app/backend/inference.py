@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import joblib
 import numpy as np
@@ -85,19 +86,28 @@ def model_key() -> tuple[int, ...]:
 
 
 @lru_cache(maxsize=2)
-def load_pipeline(sex: str, version: tuple):
+def load_pipeline(sex: str, version: tuple) -> tuple[object, Literal["sex", "pooled"]]:
+    """The calibrated estimator for this sex, plus which model was served.
+
+    Prefers the sex-specific artifact; when it is missing, serves the pooled
+    estimator rather than failing, so a partially built artifact set still
+    yields an answer. The source is returned so callers can disclose it instead
+    of silently scoring with a different model than the profile's sex implies.
+    """
     path = ARTIFACT_DIR / f"logistic_{sex}_calibrated.joblib"
     if path.exists():
-        return joblib.load(path)
-    return joblib.load(ARTIFACT_DIR / "logistic_calibrated.joblib")
+        return joblib.load(path), "sex"
+    return joblib.load(ARTIFACT_DIR / "logistic_calibrated.joblib"), "pooled"
 
 
 @lru_cache(maxsize=2)
-def _load_raw_logistic(sex: str, version: tuple):
+def _load_raw_logistic(
+    sex: str, version: tuple
+) -> tuple[object, Literal["sex", "pooled"]]:
     path = ARTIFACT_DIR / f"logistic_{sex}.joblib"
     if path.exists():
-        return joblib.load(path)
-    return joblib.load(ARTIFACT_DIR / "logistic.joblib")
+        return joblib.load(path), "sex"
+    return joblib.load(ARTIFACT_DIR / "logistic.joblib"), "pooled"
 
 
 def profile_to_frame(p: ProfileInput) -> pd.DataFrame:
@@ -212,9 +222,13 @@ def screening_cost(sex: str, version: tuple) -> tuple[float, float]:
     return flagged, flagged * float(point.get("ppv", 0.0))
 
 
-def predict(p: ProfileInput) -> float:
+def predict(
+    p: ProfileInput,
+) -> tuple[float, Literal["sex", "pooled"]]:
+    """Probability of elevated PHQ-9, plus which model produced it."""
     frame = profile_to_frame(p)
-    return float(load_pipeline(_sex(p), model_key()).predict_proba(frame)[0, 1])
+    pipe, source = load_pipeline(_sex(p), model_key())
+    return float(pipe.predict_proba(frame)[0, 1]), source
 
 
 @lru_cache(maxsize=2)
@@ -227,7 +241,7 @@ def _load_explainer(sex: str, version: tuple):
     once and cached alongside the feature names. The cache key carries the same
     artifact mtimes as the model caches, so retraining still invalidates it.
     """
-    pipe = _load_raw_logistic(sex, version)
+    pipe, _ = _load_raw_logistic(sex, version)
     pre = pipe.named_steps["pre"]
     background = pd.read_parquet(ARTIFACT_DIR / f"X_test_{sex}.parquet")
     explainer = shap.LinearExplainer(pipe.named_steps["clf"], pre.transform(background))
