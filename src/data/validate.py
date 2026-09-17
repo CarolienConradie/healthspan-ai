@@ -28,8 +28,18 @@ def _fix_xpt_zeros(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def read_xpt(path: Path) -> pd.DataFrame:
-    """Read a NHANES transport (.xpt) file into a DataFrame."""
-    return _fix_xpt_zeros(pd.read_sas(path, format="xport", encoding="utf-8"))
+    """Read a NHANES transport (.xpt) file into a DataFrame.
+
+    NHANES character data is ISO-8859-1 (Latin-1), but most files are pure
+    ASCII and decode as UTF-8. Some files (e.g. the RXQ_RX prescription
+    files) contain Latin-1 bytes that are invalid UTF-8, so try UTF-8 first
+    and fall back to Latin-1.
+    """
+    try:
+        df = pd.read_sas(path, format="xport", encoding="utf-8")
+    except UnicodeDecodeError:
+        df = pd.read_sas(path, format="xport", encoding="latin-1")
+    return _fix_xpt_zeros(df)
 
 
 def find_column(df: pd.DataFrame, name: str) -> str | None:
