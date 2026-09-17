@@ -103,9 +103,9 @@ split, so pooled and sex-specific models are directly comparable.
 
 | Model | ROC-AUC [95% CI] | PR-AUC | Brier |
 |---|---|---|---|
-| Logistic regression | 0.820 [0.795–0.843] | 0.317 | 0.062 |
-| Random forest | 0.819 [0.795–0.841] | 0.316 | 0.063 |
-| LightGBM | 0.822 [0.799–0.844] | 0.315 | 0.061 |
+| Logistic regression | 0.816 [0.792–0.840] | 0.313 | 0.062 |
+| Random forest | 0.818 [0.793–0.841] | 0.317 | 0.063 |
+| LightGBM | 0.816 [0.792–0.840] | 0.313 | 0.062 |
 
 - **No pair of models is statistically distinguishable** (DeLong, all p > 0.05).
   The AUC ordering sits inside the noise, which is why the deployed model is the
@@ -113,20 +113,21 @@ split, so pooled and sex-specific models are directly comparable.
 - **Threshold matters more than model choice.** At the default 0.5 cut-off these
   models recover ~8% of cases and the random forest predicts almost no positives
   at all. Thresholds selected on out-of-fold training predictions for an 80%
-  sensitivity screening target reach **0.80–0.81 sensitivity** on test, at a PPV
+  sensitivity screening target reach **0.79–0.81 sensitivity** on test, at a PPV
   of ~0.17.
 - **Temporal validation**: trained on 2005–2016 and tested on the unseen
-  2017–March 2020 wave, ROC-AUC falls to **0.788–0.795** (a drop of 0.023–0.033).
+  2017–March 2020 wave, ROC-AUC falls to **0.786–0.794** (a drop of 0.023–0.030).
   These are the honest deployment numbers; the random-split figures are
   optimistic.
 - **Sex is modelled separately**: calibrated logistic per sex — women ROC-AUC
-  **0.813**, men **0.807** — with the regularisation strength, the calibration
+  **0.808**, men **0.805** — with the regularisation strength, the calibration
   method *and the screening cut-off* selected per sex against the *calibrated*
   estimator, which is what actually ships. The API dispatches on the profile's
-  sex and scores it against that sex's cut-off (women 0.077 → 0.80 sensitivity,
-  men 0.043 → 0.83). A single pooled cut-off does not transfer: the calibrated
-  probabilities sit on different scales per sex, so the shared 0.058 overshot
-  the target for women — flagging 53% of them — and undershot it for men.
+  sex and scores it against that sex's cut-off (women 0.077 → 0.78 sensitivity,
+  men 0.044 → 0.81). A single pooled cut-off does not transfer: the calibrated
+  probabilities sit on different scales per sex, so the shared 0.056 overshoots
+  the target for women — flagging about half of them (0.89 sensitivity) — and
+  just misses it for men (0.80).
 - Hyperparameters come from an Optuna search logged to MLflow. The gains were
   marginal (≤0.007 CV AUC), which is itself the finding: this problem is limited
   by the signal in self-reported survey data, not by model capacity.
@@ -256,7 +257,10 @@ models returns an actionable 503 rather than a stack trace.
 - Standard errors are design-based (Taylor linearization on the PSU/strata
   design; regression errors clustered on the PSU). Replicate-weight variance is
   not implemented, and the design effect of ~2.6 means naive intervals would be
-  about 26% too narrow.
+  about 26% too narrow. The headline prevalence and regression CIs are
+  design-based; the grouped Explorer and findings tables report naive weighted
+  intervals (no PSU/strata adjustment), so those subset CIs are slightly too
+  narrow.
 - PHQ-9 ≥ 10 indicates elevated symptoms, not a clinical diagnosis.
 - Class imbalance (8.9% positive) caps PR-AUC and PPV at any useful sensitivity.
 - Calibration is worse for low-income and less-educated subgroups — the groups

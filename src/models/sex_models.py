@@ -155,10 +155,10 @@ def _thresholds(
     model's cut-off, because that was the only one any artifact carried. The
     two models put their probabilities on different scales — men's prevalence
     is roughly half women's, and the calibrator maps to it — so one shared
-    number lands in a different place for each sex. At the pooled 0.058 the
-    deployed models gave 0.88 sensitivity for women, flagging over half of
-    them, against 0.75 for men: on either side of the 0.80 target the
-    threshold was supposed to hit, and neither by design.
+    number lands in a different place for each sex. At the pooled 0.056 the
+    deployed models give 0.89 sensitivity for women, flagging about half of
+    them, against 0.80 for men: the 0.80 target is overshot on one side and
+    just missed on the other, and neither by design.
 
     Selection follows the pooled path: out-of-fold probabilities on the
     training rows, never the test split, and from the calibrated estimator

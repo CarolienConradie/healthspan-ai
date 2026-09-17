@@ -97,11 +97,13 @@ agreement and is prohibited.
 
 NHANES uses a complex, oversampled, multi-stage probability design. Estimates
 that ignore the sampling weights are biased toward oversampled groups.
-Descriptive statistics in this project are weighted; standard errors are
-weighted approximations and are **not** fully adjusted for the PSU/strata
-design, so published intervals are narrower than a full Taylor-series or
-replicate-weight analysis would give. This is stated alongside every interval
-rather than left implicit.
+Descriptive statistics in this project are weighted; the headline prevalence
+uses design-based Taylor variance (design effect ~2.6) and regression standard
+errors cluster on the PSU within stratum. The grouped Explorer and findings
+tables still report naive weighted confidence intervals (no PSU/strata
+adjustment), so those subset intervals are slightly too narrow. Replicate-weight
+variance is not implemented. This is stated alongside every interval rather than
+left implicit.
 
 ## 8. Known limitations
 
