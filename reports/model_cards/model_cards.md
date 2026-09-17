@@ -1,6 +1,6 @@
 # Model Cards — HealthSpan AI
 
-*Generated from artifacts on 2026-09-10 by `healthspan-model-card`. Do not edit by hand.*
+*Generated from artifacts on 2026-09-16 by `healthspan-model-card`. Do not edit by hand.*
 
 Research/education only. These models estimate the *likelihood* of elevated
 depressive symptoms (PHQ-9 ≥ 10) from self-reported survey data. They are not
@@ -27,9 +27,9 @@ Ranking metrics with 95% percentile-bootstrap intervals:
 
 | Model | ROC-AUC [95% CI] | PR-AUC | Brier |
 |---|---|---|---|
-| Logistic regression | 0.820 [0.795–0.843] | 0.317 | 0.0615 |
-| Random forest | 0.819 [0.794–0.841] | 0.316 | 0.0625 |
-| LightGBM | 0.822 [0.799–0.844] | 0.315 | 0.0614 |
+| Logistic regression | 0.816 [0.792–0.840] | 0.313 | 0.0617 |
+| Random forest | 0.818 [0.793–0.841] | 0.317 | 0.0627 |
+| LightGBM | 0.816 [0.792–0.840] | 0.313 | 0.0617 |
 
 ### Are the models actually distinguishable?
 
@@ -37,9 +37,9 @@ DeLong's test for correlated ROC curves, on the same held-out rows:
 
 | Comparison | ΔAUC | p | Verdict |
 |---|---|---|---|
-| logistic vs random_forest | +0.0079 | 0.054 | **not** distinguishable |
-| logistic vs lightgbm | +0.0039 | 0.359 | **not** distinguishable |
-| random_forest vs lightgbm | -0.0040 | 0.188 | **not** distinguishable |
+| logistic vs random_forest | +0.0034 | 0.427 | **not** distinguishable |
+| logistic vs lightgbm | +0.0017 | 0.740 | **not** distinguishable |
+| random_forest vs lightgbm | -0.0017 | 0.687 | **not** distinguishable |
 
 No pair separates at the 5% level. The AUC ordering is inside the noise,
 which is the substantive justification for deploying the simplest and
@@ -54,9 +54,9 @@ screening target of 80% sensitivity.
 
 | Model | Threshold | Sensitivity | Specificity | PPV | Flagged | Sens. @ 0.5 |
 |---|---|---|---|---|---|---|
-| Logistic regression | 0.0582 | 0.809 | 0.671 | 0.172 | 0.366 | 0.093 |
-| Random forest | 0.0752 | 0.801 | 0.679 | 0.173 | 0.359 | 0.000 |
-| LightGBM | 0.0516 | 0.808 | 0.662 | 0.167 | 0.375 | 0.057 |
+| Logistic regression | 0.0561 | 0.808 | 0.659 | 0.166 | 0.377 | 0.084 |
+| Random forest | 0.0736 | 0.801 | 0.675 | 0.172 | 0.362 | 0.001 |
+| LightGBM | 0.0424 | 0.793 | 0.647 | 0.159 | 0.387 | 0.079 |
 
 The final column is why this matters: at 0.5 these models recover almost
 no cases, and the random forest is essentially a constant classifier.
@@ -72,9 +72,9 @@ which lets respondents from the same cycle sit on both sides.
 
 | Model | Temporal ROC-AUC [95% CI] | Random-split ROC-AUC | Drop |
 |---|---|---|---|
-| Logistic regression | 0.793 [0.769–0.818] | 0.820 | +0.026 |
-| Random forest | 0.795 [0.771–0.818] | 0.819 | +0.023 |
-| LightGBM | 0.788 [0.764–0.812] | 0.822 | +0.033 |
+| Logistic regression | 0.793 [0.769–0.818] | 0.816 | +0.023 |
+| Random forest | 0.794 [0.770–0.817] | 0.818 | +0.024 |
+| LightGBM | 0.786 [0.763–0.811] | 0.816 | +0.030 |
 
 Discrimination degrades by roughly 0.02–0.03 AUC against a future wave.
 The random-split figures are therefore optimistic as an estimate of
@@ -90,8 +90,8 @@ split, so these numbers are comparable with the pooled table above.
 
 | Model | n | Test rows | ROC-AUC | PR-AUC | Brier | Calibration |
 |---|---|---|---|---|---|---|
-| Female | 18,954 | 3,833 | 0.813 | 0.352 | 0.0769 | sigmoid |
-| Male | 18,237 | 3,606 | 0.807 | 0.263 | 0.0442 | sigmoid |
+| Female | 18,954 | 3,833 | 0.808 | 0.347 | 0.0773 | sigmoid |
+| Male | 18,237 | 3,606 | 0.805 | 0.256 | 0.0443 | sigmoid |
 
 Calibration method is **selected empirically per sex** on held-out Brier
 score rather than fixed in advance; isotonic and sigmoid are both fitted
@@ -108,16 +108,16 @@ for women — flagging over half of them — and undershoots it for men.
 
 | Model | Threshold | Sensitivity | Specificity | PPV | Flagged |
 |---|---|---|---|---|---|
-| Female | 0.0774 | 0.796 | 0.673 | 0.214 | 0.374 |
-| Male | 0.0434 | 0.829 | 0.654 | 0.117 | 0.371 |
+| Female | 0.0769 | 0.783 | 0.679 | 0.215 | 0.368 |
+| Male | 0.0436 | 0.811 | 0.657 | 0.116 | 0.367 |
 
 ### Calibration (pooled models)
 
 | Model | ROC-AUC | Brier |
 |---|---|---|
-| Logistic regression | 0.804 | 0.0698 |
-| Random forest | 0.812 | 0.0694 |
-| LightGBM | 0.820 | 0.0682 |
+| Logistic regression | 0.816 | 0.0689 |
+| Random forest | 0.815 | 0.0692 |
+| LightGBM | 0.820 | 0.0684 |
 
 ## Fairness
 
@@ -132,7 +132,10 @@ reason this project refuses individual-level use.
 ## Limitations
 
 - Cross-sectional and self-reported: associations, not causal effects.
-- Standard errors are weighted approximations, not fully PSU/strata-adjusted.
+- Regressions cluster on the PSU within stratum and the headline estimate
+  uses design-based Taylor variance. The grouped Explorer and findings
+  tables still report naive weighted confidence intervals (no PSU/strata
+  adjustment), so those intervals are slightly too narrow.
 - PHQ-9 ≥ 10 indicates elevated symptoms, not a clinical diagnosis.
 - Class imbalance caps PR-AUC and PPV at any useful sensitivity.
 - Findings describe US adults 2005–March 2020 and should not be

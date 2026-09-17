@@ -1,4 +1,4 @@
 test,term,or,pvalue
-sleep_x_sex,C(sex)[T.Male]:sleep_hours,1.0654593441673628,0.16732372478903024
-pa_x_sex,C(sex)[T.Male]:pa_any_active,0.8701581262311389,0.21278606256192212
-sleep_x_pa,sleep_hours:pa_any_active,1.046857535316985,0.2581516545304915
+sleep_x_sex,C(sex)[T.Male]:sleep_hours,1.065459344167363,0.16732372478902202
+pa_x_sex,C(sex)[T.Male]:pa_any_active,0.870158126231139,0.21278606256192223
+sleep_x_pa,sleep_hours:pa_any_active,1.0468575353169853,0.2581516545304856

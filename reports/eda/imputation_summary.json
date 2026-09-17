@@ -13,6 +13,6 @@
   },
   "largest_shift_term": "pa_any_active",
   "largest_shift_pct": 3.471,
-  "max_fraction_missing_info": 0.17025253304888896,
+  "max_fraction_missing_info": 0.1702525330489793,
   "conclusion": "Complete-case and multiply-imputed estimates agree to within 3.5% on every term, so the reported associations are not an artefact of dropping respondents with an incomplete physical-activity block."
 }
