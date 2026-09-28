@@ -241,11 +241,11 @@ def _load_explainer(sex: str, version: tuple):
     once and cached alongside the feature names. The cache key carries the same
     artifact mtimes as the model caches, so retraining still invalidates it.
     """
-    pipe, _ = _load_raw_logistic(sex, version)
+    pipe, source = _load_raw_logistic(sex, version)
     pre = pipe.named_steps["pre"]
     background = pd.read_parquet(ARTIFACT_DIR / f"X_test_{sex}.parquet")
     explainer = shap.LinearExplainer(pipe.named_steps["clf"], pre.transform(background))
-    return explainer, pre, pre.get_feature_names_out()
+    return explainer, pre, pre.get_feature_names_out(), source
 
 
 def _source_variable(encoded_name: str) -> str:
@@ -265,9 +265,15 @@ def _source_variable(encoded_name: str) -> str:
     return label
 
 
-def explain(p: ProfileInput) -> list[dict]:
-    """Per-variable log-odds contributions, aggregated from the encoded features."""
-    explainer, pre, names = _load_explainer(_sex(p), model_key())
+def explain(p: ProfileInput) -> tuple[list[dict], Literal["sex", "pooled"]]:
+    """Per-variable log-odds contributions, plus which model explained them.
+
+    The source is returned for the same reason ``load_pipeline`` returns one:
+    the explainer has its own fallback to the pooled fit, and it can take it
+    while the calibrated estimator does not. Reporting only the estimator's
+    source let a response carry pooled contributions under model_source="sex".
+    """
+    explainer, pre, names, source = _load_explainer(_sex(p), model_key())
     frame = profile_to_frame(p)
     values = explainer.shap_values(pre.transform(frame))[0]
 
@@ -288,7 +294,7 @@ def explain(p: ProfileInput) -> list[dict]:
             "contribution": contribution,
         }
         for variable, contribution in ordered
-    ]
+    ], source
 
 
 def _display_value(variable: str, profile: ProfileInput, frame: pd.DataFrame):
@@ -303,7 +309,7 @@ def _display_value(variable: str, profile: ProfileInput, frame: pd.DataFrame):
 
 def _explain_encoded(p: ProfileInput) -> list[dict]:
     """Unaggregated per-encoded-column contributions, kept for debugging."""
-    explainer, pre, names = _load_explainer(_sex(p), model_key())
+    explainer, pre, names, _ = _load_explainer(_sex(p), model_key())
     frame = profile_to_frame(p)
     values = explainer.shap_values(pre.transform(frame))[0]
     order = np.argsort(-np.abs(values))

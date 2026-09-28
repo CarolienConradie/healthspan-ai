@@ -336,7 +336,7 @@ def test_predict_degrades_to_503_when_an_artifact_is_missing(tmp_path, monkeypat
     inference = main_module.inference
     # The estimator loads; the distribution beside it does not.
     monkeypatch.setattr(inference, "predict", lambda profile: (0.1, "sex"))
-    monkeypatch.setattr(inference, "explain", lambda profile: [])
+    monkeypatch.setattr(inference, "explain", lambda profile: ([], "sex"))
     monkeypatch.setattr(inference, "model_key", lambda: ())
 
     def _absent(*args, **kwargs):
@@ -486,7 +486,8 @@ def test_explanation_preserves_additivity(client):
     from app.backend.schemas import ProfileInput
 
     profile = ProfileInput(sex="Female", sleep_hours=5, told_trouble_sleeping="Yes")
-    aggregated = sum(i["contribution"] for i in inference.explain(profile))
+    items, _ = inference.explain(profile)
+    aggregated = sum(i["contribution"] for i in items)
     encoded = sum(i["contribution"] for i in inference._explain_encoded(profile))
     assert aggregated == pytest.approx(encoded, abs=1e-9)
 
@@ -539,6 +540,55 @@ def test_runtime_registry_holds_everything_predict_opens(tmp_path, monkeypatch):
     assert response.status_code == 200, (
         f"/api/ready reported healthy but predict returned {response.status_code}: "
         f"{response.json()} — the registry omits a file the runtime opens"
+    )
+
+    monkeypatch.delenv("ARTIFACTS_DIR")
+    _reload_backend()
+
+
+@requires_artifacts
+def test_model_source_covers_the_explainer_not_just_the_estimator(
+    tmp_path, monkeypatch
+):
+    """A pooled *explanation* must be disclosed as plainly as a pooled score.
+
+    Two fallbacks sit behind one response. load_pipeline picks the calibrated
+    estimator that produces the probability; _load_raw_logistic picks the
+    uncalibrated fit the SHAP explainer is built on. Either can drop to the
+    pooled artifact independently.
+
+    model_source only ever reflected the first, so withholding the per-sex raw
+    fit returned a probability from the sex model, contributions from the
+    pooled one, and model_source="sex" over the pair — the response asserting
+    something about the explanation it had not checked.
+    """
+    import shutil
+
+    from app.backend.artifacts import RUNTIME_FILES
+    from src.utils.paths import REPO_ROOT
+
+    root = tmp_path / "artifacts"
+    withheld = "artifacts/models/logistic_female.joblib"
+    # Everything registered except the female raw fit, plus the pooled models
+    # it falls back to, which .dockerignore keeps out of the image but a local
+    # checkout has from `healthspan-train`.
+    for relative in (*RUNTIME_FILES, "artifacts/models/logistic.joblib"):
+        if not relative.startswith("artifacts/") or relative == withheld:
+            continue
+        destination = root / Path(relative).relative_to("artifacts")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO_ROOT / relative, destination)
+
+    monkeypatch.setenv("ARTIFACTS_DIR", str(root))
+    main_module = _reload_backend()
+    client = TestClient(main_module.app, raise_server_exceptions=False)
+
+    body = client.post("/api/predict", json={"sex": "Female"}).json()
+
+    assert body["explanation"], "expected the pooled explainer to still answer"
+    assert body["model_source"] == "pooled", (
+        "the explanation came from the pooled model but the response reported "
+        f"model_source={body['model_source']!r}"
     )
 
     monkeypatch.delenv("ARTIFACTS_DIR")

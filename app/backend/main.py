@@ -205,8 +205,15 @@ def predict(profile: ProfileInput) -> PredictResponse:
     # escaped as a 500 with a stack trace instead of the 503 that names the
     # command to run. That is exactly the state the Docker image shipped in.
     try:
-        probability, model_source = inference.predict(profile)
-        explanation = inference.explain(profile)
+        probability, estimator_source = inference.predict(profile)
+        explanation, explainer_source = inference.explain(profile)
+        # The estimator and the explainer fall back independently, so the
+        # response reports "sex" only when both came from the profile's sex.
+        # Reporting the estimator alone let pooled contributions ship under a
+        # model_source of "sex".
+        model_source = (
+            "sex" if estimator_source == "sex" and explainer_source == "sex" else "pooled"
+        )
         reference = inference.reference_distribution(sex, inference.model_key())
         threshold = inference.screening_threshold(sex, inference.model_key())
         percentile = inference.percentile_of(probability, sex)
