@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from app.backend import content, explorer_data, findings, inference
+from app.backend.artifacts import RUNTIME_FILES
 from app.backend.schemas import DEFAULTS, PredictResponse, ProfileInput
 from src.utils.paths import (
     explainability_dir,
@@ -84,32 +85,66 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+# Reporting names for the registered runtime files. Only a label: the set of
+# files reported on comes from RUNTIME_FILES, so an entry missing here is still
+# checked, just under its file stem.
+_ARTIFACT_LABELS = {
+    "reports/eda/eda_summary.json": "eda_summary",
+    "artifacts/explainability/global_importance.json": "global_importance",
+    "artifacts/models/train_summary.json": "train_summary",
+    "artifacts/models/metrics.json": "metrics",
+    "artifacts/models/fairness_report.csv": "fairness",
+    "artifacts/models/logistic_female_calibrated.joblib": "model_female",
+    "artifacts/models/logistic_male_calibrated.joblib": "model_male",
+    "artifacts/models/logistic_female_calibrated_test_prob.npy": "reference_female",
+    "artifacts/models/logistic_male_calibrated_test_prob.npy": "reference_male",
+    "artifacts/models/X_test_female.parquet": "explain_background_female",
+    "artifacts/models/X_test_male.parquet": "explain_background_male",
+}
+
+
+def _runtime_artifact_paths() -> dict[str, Path]:
+    """Every registered runtime file, resolved through the path helpers.
+
+    RUNTIME_FILES is repo-relative because that is what the Docker build
+    context and the CI check compare against; the path helpers are what let
+    ARTIFACTS_DIR relocate them at runtime. Iterating the registry rather than
+    a local list is the point: a file added to the runtime is reported on here
+    without anyone remembering to add it.
+    """
+    roots = {
+        "artifacts/models/": model_artifacts_dir,
+        "artifacts/explainability/": explainability_dir,
+        "reports/": reports_dir,
+    }
+    resolved: dict[str, Path] = {}
+    for relative in RUNTIME_FILES:
+        for prefix, root in roots.items():
+            if relative.startswith(prefix):
+                label = _ARTIFACT_LABELS.get(relative, Path(relative).stem)
+                resolved[label] = root() / relative[len(prefix) :]
+                break
+        else:  # pragma: no cover - a new root would need a mapping here
+            raise KeyError(f"No root mapped for runtime artifact {relative!r}")
+    return resolved
+
+
 @app.get("/api/ready")
 def ready() -> dict:
     """Readiness probe: reports which artifacts are present.
 
     Distinct from /api/health, which only says the process is up. This tells a
     deployment (and the frontend) whether the model-backed routes will work.
+
+    Driven off ``artifacts.RUNTIME_FILES`` rather than a list kept here. This
+    route used to hold its own copy, so the registry that exists to stop the
+    three consumers drifting apart was consulted by only two of them — and a
+    file added to the runtime but not to that hand-written copy left readiness
+    reporting healthy while /api/predict answered 503.
     """
-    models = model_artifacts_dir()
-    artifacts = {
-        "eda_summary": EDA_SUMMARY,
-        "train_summary": TRAIN_SUMMARY,
-        "metrics": METRICS,
-        "fairness": FAIRNESS,
-        "global_importance": GLOBAL_IMPORTANCE,
-        "model_female": models / "logistic_female_calibrated.joblib",
-        "model_male": models / "logistic_male_calibrated.joblib",
-        # /api/predict needs more than the estimator: the held-out
-        # probabilities that place a prediction in the population, and the
-        # background sets the SHAP explainer is built on. Reporting ready
-        # without them once let a container serve 500s while claiming health.
-        "reference_female": models / "logistic_female_calibrated_test_prob.npy",
-        "reference_male": models / "logistic_male_calibrated_test_prob.npy",
-        "explain_background_female": models / "X_test_female.parquet",
-        "explain_background_male": models / "X_test_male.parquet",
+    present = {
+        name: path.is_file() for name, path in _runtime_artifact_paths().items()
     }
-    present = {name: path.is_file() for name, path in artifacts.items()}
     return {
         "ready": all(present.values()),
         "artifacts": present,
