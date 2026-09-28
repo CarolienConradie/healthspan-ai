@@ -82,8 +82,16 @@ def weighted_proportion(
                 "weighted_n": den,
                 "estimate": 100.0 * p,
                 "se": 100.0 * se,
-                "ci_low": 100.0 * (p - _Z * se),
-                "ci_high": 100.0 * (p + _Z * se),
+                # The Wald limits are unbounded, and the small cells this
+                # groups into (the high end of condition_count has single-digit
+                # denominators) ran them past both ends of the scale — the
+                # Explorer served six records with a negative prevalence. The
+                # design-based estimator clamps for the same reason; see
+                # survey.taylor_proportion. Clamping bounds the limit without
+                # touching the point estimate or the reported se, so a wide
+                # interval still reads as wide.
+                "ci_low": 100.0 * max(p - _Z * se, 0.0),
+                "ci_high": 100.0 * min(p + _Z * se, 1.0),
             }
         )
 

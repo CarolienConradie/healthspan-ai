@@ -99,3 +99,30 @@ def test_or_table_shape():
     assert {"or", "ci_low", "ci_high", "pvalue"} <= set(tab.columns)
     assert tab["ci_low"].le(tab["or"]).all()
     assert tab["or"].le(tab["ci_high"]).all()
+
+
+def test_weighted_proportion_interval_stays_a_proportion():
+    """A percentage interval may not run below 0 or above 100.
+
+    The interval is a Wald one, p +/- 1.96*se, which is unbounded. On the
+    small cells the Explorer reaches — the high end of condition_count has
+    single-digit denominators — that puts the lower limit under zero and
+    publishes a negative prevalence. The design-based estimator beside it
+    already clamps for exactly this reason (survey.taylor_proportion), so the
+    naive path was the odd one out.
+    """
+    # Three respondents, none with the outcome bar one: enough se to push the
+    # Wald limit past both ends of the scale.
+    tiny = pd.DataFrame(
+        {
+            "phq_elevated": [1.0, 0.0, 0.0],
+            "group": ["A"] * 3,
+            W: [5000.0, 200.0, 200.0],
+        }
+    )
+    table = weighted_proportion(tiny, "phq_elevated", "group")
+
+    assert (table["ci_low"] >= 0).all(), f"negative lower limit: {table['ci_low'].tolist()}"
+    assert (table["ci_high"] <= 100).all(), f"upper limit over 100: {table['ci_high'].tolist()}"
+    # The point estimate is untouched; only the limits are bounded.
+    assert 0 <= table["estimate"].iloc[0] <= 100
