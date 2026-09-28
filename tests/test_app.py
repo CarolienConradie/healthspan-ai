@@ -500,3 +500,46 @@ def test_prediction_carries_population_context(client):
     assert 0 < body["population_median"] < 1
     # The screening cut-off is tuned, and at ~9% prevalence it is far below 0.5.
     assert body["screening_threshold"] < 0.5
+
+
+@requires_artifacts
+def test_runtime_registry_holds_everything_predict_opens(tmp_path, monkeypatch):
+    """An artifacts root holding only RUNTIME_FILES must still serve a prediction.
+
+    The registry is the one list /api/ready reports on and the CI context job
+    checks against .dockerignore. A file the runtime opens but the registry
+    omits is invisible to both at once: readiness calls the deployment healthy,
+    CI stays green, and the container 503s on every prediction. That is how the
+    reference distributions went missing from the image once already.
+
+    Standing up a root that holds *only* the registered files is what exposes an
+    omission. Withholding files one at a time cannot: that only ever checks the
+    registry against itself.
+    """
+    import shutil
+
+    from app.backend.artifacts import RUNTIME_FILES
+    from src.utils.paths import REPO_ROOT
+
+    root = tmp_path / "artifacts"
+    for relative in RUNTIME_FILES:
+        if not relative.startswith("artifacts/"):
+            continue
+        destination = root / Path(relative).relative_to("artifacts")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO_ROOT / relative, destination)
+
+    monkeypatch.setenv("ARTIFACTS_DIR", str(root))
+    main_module = _reload_backend()
+    client = TestClient(main_module.app, raise_server_exceptions=False)
+
+    assert client.get("/api/ready").json()["ready"] is True
+
+    response = client.post("/api/predict", json={"sex": "Female"})
+    assert response.status_code == 200, (
+        f"/api/ready reported healthy but predict returned {response.status_code}: "
+        f"{response.json()} — the registry omits a file the runtime opens"
+    )
+
+    monkeypatch.delenv("ARTIFACTS_DIR")
+    _reload_backend()

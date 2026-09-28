@@ -27,11 +27,17 @@ MODEL_FILES: tuple[str, ...] = (
     "artifacts/models/train_summary.json",
     "artifacts/models/metrics.json",
     "artifacts/models/fairness_report.csv",
-    # The deployed estimators, and the two inputs /api/predict needs alongside
+    # The deployed estimators, and the inputs /api/predict needs alongside
     # them: the held-out probabilities that place a prediction in the
     # population, and the background sets the SHAP explainer is built on.
     "artifacts/models/logistic_female_calibrated.joblib",
     "artifacts/models/logistic_male_calibrated.joblib",
+    # The uncalibrated per-sex fits. Not the served estimator, but the SHAP
+    # LinearExplainer is built on one of them for every /api/predict, so they
+    # are as load-bearing as the calibrated pair. Omitting them reproduced the
+    # original bug on a new file: readiness healthy, CI green, predict 503.
+    "artifacts/models/logistic_female.joblib",
+    "artifacts/models/logistic_male.joblib",
     "artifacts/models/logistic_female_calibrated_test_prob.npy",
     "artifacts/models/logistic_male_calibrated_test_prob.npy",
     "artifacts/models/X_test_female.parquet",
