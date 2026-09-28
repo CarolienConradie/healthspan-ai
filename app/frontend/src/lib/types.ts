@@ -29,7 +29,14 @@ export interface DatasetBySex {
   associations: Record<"Female" | "Male", Record<string, SexAssociation>>;
 }
 
-export type ExplorerRecord = Record<string, string | number | null>;
+/**
+ * One grouped prevalence cell.
+ *
+ * `suppressed` cells carry their denominator but no estimate: the group is too
+ * small for a published figure, and blanking it is what stops a single
+ * respondent reading as a precise population number.
+ */
+export type ExplorerRecord = Record<string, string | number | boolean | null>;
 
 /** A point estimate with its 95% percentile-bootstrap interval. */
 export interface Interval {

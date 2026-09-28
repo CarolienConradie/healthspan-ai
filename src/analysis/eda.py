@@ -57,6 +57,13 @@ CONTINUOUS_BY_OUTCOME = [
 ]
 
 
+# Smallest unweighted denominator a published subgroup estimate may rest on.
+# NCHS guidance is to withhold estimates from cells too small to support them;
+# treatment_gap already drew the line here, and the Explorer now uses the same
+# number so one rule governs every subgroup surface.
+MIN_RELIABLE_N = 80
+
+
 def _valid(df: pd.DataFrame, value_col: str, group_col: str | None) -> pd.DataFrame:
     data = df[df[value_col].notna() & df[WEIGHT].notna() & df[WEIGHT].gt(0)]
     if group_col is not None:

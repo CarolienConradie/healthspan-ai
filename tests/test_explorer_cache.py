@@ -25,6 +25,7 @@ import pytest
 from app.backend import explorer_data
 from src.utils import config as config_mod
 from src.utils.config import reset_config
+from tests.conftest import requires_dataset
 
 # Same keys the backend reads out of pipeline.yaml.
 
@@ -131,10 +132,15 @@ def test_explorer_cache_invalidates_on_config_change(tmp_path: Path) -> None:
     variables_file = tmp_path / "variables.yaml"
     variables_file.write_text(VARIABLES)
 
+    # The fixture is six rows, far under the reliability floor, so every cell
+    # would otherwise be suppressed. These tests are about cache invalidation,
+    # not suppression, so they opt out rather than inflating the fixture.
     with patch.object(explorer_data, "processed_dataset", lambda: dataset), patch.object(
         config_mod, "config_path", lambda: config_file), patch.object(
         explorer_data, "config_path", lambda: config_file
-    ), patch.object(config_mod, "variables_path", lambda: variables_file):
+    ), patch.object(config_mod, "variables_path", lambda: variables_file), patch.object(
+        explorer_data, "MIN_RELIABLE_N", 0
+    ):
         # All cycles analytic: both 2005-2006 and 2021-2023 appear.
         first = _run()
         assert _analytic_cycles(first) == {"2005-2006", "2021-2023"}
@@ -163,10 +169,15 @@ def test_explorer_config_change_updates_estimates(tmp_path: Path) -> None:
     variables_file = tmp_path / "variables.yaml"
     variables_file.write_text(VARIABLES)
 
+    # The fixture is six rows, far under the reliability floor, so every cell
+    # would otherwise be suppressed. These tests are about cache invalidation,
+    # not suppression, so they opt out rather than inflating the fixture.
     with patch.object(explorer_data, "processed_dataset", lambda: dataset), patch.object(
         config_mod, "config_path", lambda: config_file), patch.object(
         explorer_data, "config_path", lambda: config_file
-    ), patch.object(config_mod, "variables_path", lambda: variables_file):
+    ), patch.object(config_mod, "variables_path", lambda: variables_file), patch.object(
+        explorer_data, "MIN_RELIABLE_N", 0
+    ):
         first = _run()
         weight = {r["value"]: r["weighted_n"] for r in first
                   if r["grouping"] == "cycle" and r["sex"] == "All"}
@@ -195,3 +206,36 @@ def test_explorer_config_change_updates_estimates(tmp_path: Path) -> None:
         # (phq_elevated fraction = 3/4 = 0.75).
         assert before == pytest.approx(0.5)
         assert after == pytest.approx(0.75)
+
+
+@requires_dataset
+def test_explorer_suppresses_cells_too_small_to_estimate():
+    """Cells below the reliability floor must be flagged, not published.
+
+    The Explorer groups down to single-digit denominators at the high end of
+    condition_count. One cell held a single respondent and was served as
+    "0.0%, CI 0.0-0.0" — a population estimate from one person, rendered with
+    a zero-width interval, which reads as the most precise row in the table.
+
+    The project already draws this line at MIN_RELIABLE_N for the treatment-gap
+    strata; the Explorer was simply not applying it. Suppressed rows keep their
+    denominator so the reader can see why the estimate is withheld.
+    """
+    from src.analysis.eda import MIN_RELIABLE_N
+
+    records = explorer_data.explorer_by_sex()
+    assert records, "expected explorer records"
+
+    small = [r for r in records if r["n"] < MIN_RELIABLE_N]
+    assert small, "fixture no longer exercises the small-cell path"
+
+    for row in small:
+        assert row["suppressed"] is True, f"small cell published: {row}"
+        assert row["estimate"] is None
+        assert row["ci_low"] is None and row["ci_high"] is None
+        assert row["n"] is not None, "the denominator must stay visible"
+
+    for row in records:
+        if not row["suppressed"]:
+            assert row["estimate"] is not None
+            assert 0 <= row["ci_low"] <= row["ci_high"] <= 100

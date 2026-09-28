@@ -138,6 +138,24 @@ export default function Explorer() {
               <tbody>
                 {shown.map((r, i) => {
                   const prev = Number(r.estimate) || 0;
+                  // Too few respondents to publish a figure. The row stays so
+                  // the group and its denominator are still visible; only the
+                  // estimate is withheld.
+                  if (r.suppressed) {
+                    return (
+                      <tr key={`${sex}-${i}`} className="tr-hover">
+                        <td className="td font-medium text-ink-800">
+                          {String(r.value ?? "overall")}
+                        </td>
+                        <td className="td tabular-nums text-ink-500">
+                          {Number(r.n).toLocaleString()}
+                        </td>
+                        <td className="td text-ink-500" colSpan={2}>
+                          Too few respondents to report
+                        </td>
+                      </tr>
+                    );
+                  }
                   return (
                     <tr key={`${sex}-${i}`} className="tr-hover">
                       <td className="td font-medium text-ink-800">

@@ -17,6 +17,7 @@ import pandas as pd
 
 from src.analysis.eda import (
     GROUP_VARIABLES,
+    MIN_RELIABLE_N,
     OUTCOME,
     add_bins,
     complete_case_outcome,
@@ -107,7 +108,29 @@ def _explorer_by_sex(version: tuple) -> list[dict]:
             records.append(tab)
     table = pd.concat(records, ignore_index=True)
     table = table[table["value"].notna()]
-    return table.to_dict("records")
+    return [_suppress_if_too_small(row) for row in table.to_dict("records")]
+
+
+def _suppress_if_too_small(row: dict) -> dict:
+    """Withhold an estimate the denominator cannot support, keeping the count.
+
+    The high end of condition_count reaches single-digit cells, and one held a
+    single respondent — served as "0.0%, CI 0.0-0.0", which renders as the most
+    precise row in the table rather than the least. Blanking the estimate while
+    keeping n is what tells the reader the cell exists and why it is empty;
+    dropping the row silently would just make the group disappear.
+    """
+    if row["n"] >= MIN_RELIABLE_N:
+        row["suppressed"] = False
+        return row
+    return {
+        **row,
+        "estimate": None,
+        "se": None,
+        "ci_low": None,
+        "ci_high": None,
+        "suppressed": True,
+    }
 
 
 def explorer_by_sex() -> list[dict]:
