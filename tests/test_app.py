@@ -255,13 +255,27 @@ def test_ready_reports_missing_artifacts(tmp_path, monkeypatch):
     importlib.reload(main_module)
 
 
-def _reload_backend(artifacts_root):
-    """Rebuild the module-level paths in the backend against a fresh root."""
+def _reload_backend():
+    """Rebuild the backend's module-level paths against the current ARTIFACTS_DIR.
+
+    ``inference`` has to be reloaded too, and that is easy to miss. It resolves
+    ``ARTIFACT_DIR`` once at import (inference.py) and caches loaded models on
+    it, while ``main.ready`` calls ``model_artifacts_dir()` per request. So
+    reloading only paths+main moved readiness onto the temporary root and left
+    every inference path still reading the real repo artifacts — which made the
+    artifact-withholding tests assert against a directory they were not using.
+
+    Reloading rebuilds the lru_cache wrappers as a side effect, so no cached
+    model survives into the next case.
+    """
     import importlib
 
     from src.utils import paths
 
     importlib.reload(paths)
+    from app.backend import inference
+
+    importlib.reload(inference)
     from app.backend import main as main_module
 
     importlib.reload(main_module)
@@ -297,13 +311,13 @@ def test_ready_checks_every_artifact_the_runtime_loads(tmp_path, monkeypatch):
         root = tmp_path / Path(withheld).name  # a fresh root per case
         _lay_out(root, [f for f in under_artifacts if f != withheld])
         monkeypatch.setenv("ARTIFACTS_DIR", str(root))
-        main_module = _reload_backend(root)
+        main_module = _reload_backend()
 
         body = TestClient(main_module.app).get("/api/ready").json()
         assert body["ready"] is False, f"/api/ready ignores {withheld}"
 
     monkeypatch.delenv("ARTIFACTS_DIR")
-    _reload_backend(None)
+    _reload_backend()
 
 
 def test_predict_degrades_to_503_when_an_artifact_is_missing(tmp_path, monkeypatch):
@@ -316,7 +330,7 @@ def test_predict_degrades_to_503_when_an_artifact_is_missing(tmp_path, monkeypat
     trace instead of the 503 that names the command to run.
     """
     monkeypatch.setenv("ARTIFACTS_DIR", str(tmp_path))
-    main_module = _reload_backend(tmp_path)
+    main_module = _reload_backend()
 
     missing = tmp_path / "models" / "logistic_female_calibrated_test_prob.npy"
     inference = main_module.inference
@@ -340,7 +354,7 @@ def test_predict_degrades_to_503_when_an_artifact_is_missing(tmp_path, monkeypat
     assert "healthspan-sex-models" in detail["hint"]
 
     monkeypatch.delenv("ARTIFACTS_DIR")
-    _reload_backend(None)
+    _reload_backend()
 
 
 def test_screening_threshold_is_read_per_sex(tmp_path, monkeypatch):
