@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 CONDITIONS = [
     "asthma",
@@ -54,6 +54,13 @@ DEFAULTS = {
 
 
 class ProfileInput(BaseModel):
+    # Reject unknown keys rather than dropping them. Every field here has a
+    # population default, so an ignored key does not surface as a missing
+    # value — it silently substitutes the median and returns a confident
+    # probability for a profile the caller never described. A renamed form
+    # field or a typo would read as a working answer.
+    model_config = ConfigDict(extra="forbid")
+
     age_years: float = Field(default=DEFAULTS["age_years"], ge=20, le=80)
     sex: Literal["Female", "Male"] = DEFAULTS["sex"]
     race_ethnicity: Literal[

@@ -547,6 +547,31 @@ def test_runtime_registry_holds_everything_predict_opens(tmp_path, monkeypatch):
 
 
 @requires_artifacts
+def test_unknown_profile_fields_are_rejected_not_ignored(client):
+    """A misspelled field must 422, not quietly score the population default.
+
+    Every field on ProfileInput has a population default, so an unrecognised
+    key used to be dropped and the default silently substituted: the caller
+    got a confident probability for a profile they did not describe. On a
+    what-if tool that is the worst kind of wrong, because nothing in the
+    response distinguishes it from a real answer.
+
+    sleep_hours is the demonstration: 4 hours against the 7.5-hour default
+    moves the probability by roughly a quarter of its own value.
+    """
+    typo = dict(VALID_PROFILE)
+    typo.pop("sleep_hours")
+    typo["sleep_hourz"] = 4.0
+
+    response = client.post("/api/predict", json=typo)
+    assert response.status_code == 422, (
+        "an unknown field was accepted; the response scored the default "
+        "instead of the value the caller sent"
+    )
+    assert "sleep_hourz" in response.text
+
+
+@requires_artifacts
 def test_model_source_covers_the_explainer_not_just_the_estimator(
     tmp_path, monkeypatch
 ):
