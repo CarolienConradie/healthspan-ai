@@ -10,8 +10,14 @@ that explicit:
   right comparison when both models are scored on the *same* held-out rows
   (as they now are, via the shared canonical split).
 
-Both accept survey weights so the reported uncertainty is on the same weighted
-scale as the headline metrics.
+``bootstrap_ci`` accepts survey weights, so its intervals sit on the same
+weighted scale as the headline metrics. ``delong_test`` does not: its variance
+is built from per-observation placement values, and there is no unambiguous
+weighted form of those. Its AUCs are therefore unweighted and will not match
+the weighted headline — on the current artifacts they even order the models the
+other way round. What it answers is still the right question ("are these two
+distinguishable on the same rows?"), so the result carries ``weighted: False``
+rather than being quietly presented as the headline figure.
 """
 
 from __future__ import annotations
@@ -108,9 +114,14 @@ def delong_test(
     """DeLong's test for two correlated ROC curves on the same held-out rows.
 
     Returns each AUC, their difference, the standard error of the difference,
-    and a two-sided p-value. A non-significant result means the data do not
-    distinguish the two models — which is a finding worth reporting, not a
-    failure.
+    a two-sided p-value, and ``weighted: False``. A non-significant result
+    means the data do not distinguish the two models — which is a finding worth
+    reporting, not a failure.
+
+    **The AUCs here are unweighted** and will differ from the survey-weighted
+    figures in the metrics table: 0.8140 against 0.8159 for the logistic on the
+    current artifacts. Read them as inputs to the comparison, not as the
+    project's reported discrimination.
     """
     y_true = np.asarray(y_true)
     prob_a = np.asarray(prob_a)
@@ -136,4 +147,7 @@ def delong_test(
         "se": se,
         "z": float(z),
         "p_value": float(2.0 * stats.norm.sf(abs(z))),
+        # Carried on the artifact so a consumer cannot mistake these for the
+        # weighted headline AUCs they sit beside in metrics.json.
+        "weighted": False,
     }

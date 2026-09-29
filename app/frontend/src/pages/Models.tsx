@@ -261,7 +261,10 @@ export default function Models() {
           <p className="text-xs text-slate-500 mb-3">
             A formal test of whether the small differences above are real or
             just noise. All three methods are scored on exactly the same people,
-            which is what makes the comparison fair.
+            which is what makes the comparison fair. This test is unweighted, so
+            the gaps here will not match the survey-weighted figures in the
+            table above — it answers whether the models can be told apart, not
+            what their population discrimination is.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

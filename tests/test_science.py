@@ -34,6 +34,30 @@ def test_delong_auc_matches_sklearn(imbalanced):
     assert result["auc_b"] == pytest.approx(roc_auc_score(y, other), abs=1e-9)
 
 
+def test_delong_declares_itself_unweighted(imbalanced):
+    """The comparison ignores survey weights, and the result must say so.
+
+    Every headline metric in this project is survey-weighted, and the module
+    docstring claimed both estimators here accepted weights — delong_test never
+    took a sample_weight argument at all. Unlabelled, its AUCs sit beside the
+    weighted table reporting different numbers for the same models, and on the
+    real artifacts they order the models the other way round (weighted has
+    random_forest ahead of logistic; DeLong has the reverse).
+
+    The estimate is still the right one for "are these distinguishable" — it is
+    the ordering statistic on the same held-out rows. It just is not the
+    weighted AUC, so the artifact carries the flag rather than leaving a reader
+    to infer it.
+    """
+    y, prob = imbalanced
+    other = np.clip(prob + np.random.default_rng(3).normal(0, 0.05, len(prob)), 0, 1)
+    result = delong_test(y, prob, other)
+
+    assert result["weighted"] is False
+    # The declaration has to be true: these are the unweighted AUCs.
+    assert result["auc_a"] == pytest.approx(roc_auc_score(y, prob), abs=1e-12)
+
+
 def test_delong_identical_models_are_indistinguishable(imbalanced):
     y, prob = imbalanced
     result = delong_test(y, prob, prob)
