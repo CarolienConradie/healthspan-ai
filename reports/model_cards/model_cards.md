@@ -1,6 +1,6 @@
 # Model Cards — HealthSpan AI
 
-*Generated from artifacts on 2026-09-16 by `healthspan-model-card`. Do not edit by hand.*
+*Generated from the committed artifacts by `healthspan-model-card`. Do not edit by hand.*
 
 Research/education only. These models estimate the *likelihood* of elevated
 depressive symptoms (PHQ-9 ≥ 10) from self-reported survey data. They are not
