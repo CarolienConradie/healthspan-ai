@@ -9,7 +9,6 @@ evaluation, calibration, temporal and fairness stages.
 from __future__ import annotations
 
 import json
-from datetime import date
 
 import pandas as pd
 
@@ -51,8 +50,13 @@ def build() -> str:
 
     add("# Model Cards — HealthSpan AI")
     add("")
-    add(f"*Generated from artifacts on {date.today().isoformat()} by "
-        "`healthspan-model-card`. Do not edit by hand.*")
+    # Deliberately carries no generation date. The card is committed, so the
+    # date made a fresh run differ from the committed copy every single day —
+    # which is exactly what stops CI asking "do the committed reports still
+    # match the artifacts?". git log on this file answers when it was last
+    # regenerated, and answers it more precisely.
+    add("*Generated from the committed artifacts by `healthspan-model-card`. "
+        "Do not edit by hand.*")
     add("")
     add("Research/education only. These models estimate the *likelihood* of elevated")
     add("depressive symptoms (PHQ-9 ≥ 10) from self-reported survey data. They are not")

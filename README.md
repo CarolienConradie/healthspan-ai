@@ -77,7 +77,7 @@ split, so pooled and sex-specific models are directly comparable.
 - Weighted prevalence of elevated depressive symptoms: **7.8%** (CI 7.34–8.23);
   women **9.8%** vs men **5.7%**.
 - Being told by a doctor you have trouble sleeping is the strongest adjusted
-  association in both sexes (**women OR 3.44, men OR 5.34**), and the most
+  association in both sexes (**women OR 3.46, men OR 5.34**), and the most
   robust — it would take an unmeasured confounder of RR 2.9 to explain away.
 - **Being uninsured** carries higher odds even after adjusting for income and
   education (OR 1.20 women / 1.37 men), so this is access, not just poverty.
@@ -92,7 +92,7 @@ split, so pooled and sex-specific models are directly comparable.
   this data cannot establish that they do.
 - Income is the next-strongest driver (adjusted OR per PIR unit: 0.85 women /
   0.83 men) — prevalence is several times higher below the poverty line.
-- Each extra chronic condition: adjusted OR 1.23 (women) / 1.33 (men).
+- Each extra chronic condition: adjusted OR 1.23 (women) / 1.34 (men).
 - Sleep is **U-shaped** in both sexes (linear term < 1, quadratic term > 1;
   adjusted p = 2.1e-8 women / 5.8e-7 men for the linear term, 1.2e-6 / 1.4e-7
   for the quadratic) — a supporting factor, not the strongest.
