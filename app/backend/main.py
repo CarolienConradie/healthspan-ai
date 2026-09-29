@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
@@ -217,8 +218,10 @@ def predict(profile: ProfileInput) -> PredictResponse:
         # response reports "sex" only when both came from the profile's sex.
         # Reporting the estimator alone let pooled contributions ship under a
         # model_source of "sex".
-        model_source = (
-            "sex" if estimator_source == "sex" and explainer_source == "sex" else "pooled"
+        model_source: Literal["sex", "pooled"] = (
+            "sex"
+            if estimator_source == "sex" and explainer_source == "sex"
+            else "pooled"
         )
         reference = inference.reference_distribution(sex, inference.model_key())
         threshold = inference.screening_threshold(sex, inference.model_key())
