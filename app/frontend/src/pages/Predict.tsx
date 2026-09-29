@@ -326,6 +326,26 @@ export default function Predict() {
             person.
           </p>
           {error && <Alert kind="error">{error}</Alert>}
+          {/* Running the model swaps this panel's contents in place and leaves
+              focus on the button, so a screen-reader user got no signal that an
+              answer had arrived — on the page whose whole purpose is that
+              answer. polite waits for a pause rather than interrupting; the
+              status role carries the same meaning for older assistive tech.
+              The busy line is announced too, because the request is a network
+              round trip and silence in between reads as nothing happening. */}
+          <div aria-live="polite" role="status">
+            {busy && <p className="sr-only">Running the model on this profile…</p>}
+            {result && (
+              <p className="sr-only">
+                Result ready. This profile scores {result.percentile.toFixed(0)}
+                % higher than the survey group used to test the model, at a
+                modelled likelihood of {(result.probability * 100).toFixed(1)}%
+                against a median of {(result.population_median * 100).toFixed(1)}
+                % for the same sex. This describes a profile you built, not an
+                assessment of a person.
+              </p>
+            )}
+          </div>
           {result ? (
             <>
               <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 p-4">
