@@ -69,6 +69,14 @@ export default function Explorer() {
           sleep and physical-activity items are not comparable with earlier
           cycles, so it is excluded from the models and headline statistics.
         </p>
+        <p className="mt-2 text-xs leading-relaxed text-ink-400">
+          The intervals in this table are weighted but not design-based: they
+          treat the weighted rows as an independent sample and do not adjust for
+          NHANES&rsquo;s clustered, stratified design, so they are about a fifth
+          narrower than the design-based intervals used for the headline figures
+          (the survey&rsquo;s design effect is 2.6). Read them for comparing
+          groups, not as published precision.
+        </p>
       </Card>
 
       <Card title="Explore by group and sex">
