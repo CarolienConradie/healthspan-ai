@@ -1,8 +1,14 @@
 """Dataset merging and pooled sample construction.
 
 Concatenates cleaned per-cycle DataFrames on the shared schema, detects
-duplicate respondents, and constructs pooled survey weights
-(WTMEC2YR / n_cycles) per NHANES Analytic Guidelines.
+duplicate respondents, and constructs pooled survey weights per the NHANES
+Analytic Guidelines: each cycle's weight is scaled by its share of the pooled
+time span, ``duration / total_years``, not by 1 / n_cycles.
+
+The distinction matters because the cycles are not all the same length. The
+2017-March 2020 pre-pandemic file covers 3.2 years and carries WTMECPRP, so it
+takes 3.2 / 15.2 = 0.211 where an equal-cycle rule would give 1 / 7 = 0.143 —
+a 47% difference on that file alone. See ``ProjectConfig.weight_factor``.
 """
 
 from __future__ import annotations
