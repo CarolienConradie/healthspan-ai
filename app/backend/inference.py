@@ -244,7 +244,15 @@ def _load_explainer(sex: str, version: tuple):
     pipe, source = _load_raw_logistic(sex, version)
     pre = pipe.named_steps["pre"]
     background = pd.read_parquet(ARTIFACT_DIR / f"X_test_{sex}.parquet")
-    explainer = shap.LinearExplainer(pipe.named_steps["clf"], pre.transform(background))
+    encoded = pre.transform(background)
+    # Handed a bare array, SHAP wraps it in a masker that silently subsamples
+    # to 100 rows and warns about it on every cold start. For a linear model
+    # the background only sets the baseline, so the subsample cost an exact
+    # expected value (-2.6117 against -2.6340 for women) for no saving: the
+    # explainer builds in the same time either way. Asking for the whole split
+    # is what the docstring above describes.
+    masker = shap.maskers.Independent(encoded, max_samples=encoded.shape[0])
+    explainer = shap.LinearExplainer(pipe.named_steps["clf"], masker)
     return explainer, pre, pre.get_feature_names_out(), source
 
 
