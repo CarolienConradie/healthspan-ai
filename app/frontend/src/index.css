@@ -23,14 +23,14 @@
     @apply p-5 sm:p-6;
   }
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-widest text-brand-600;
+    @apply text-xs font-semibold uppercase tracking-widest text-brand-700;
   }
   .h-display {
     @apply text-3xl font-bold tracking-tight text-ink-900 sm:text-4xl;
   }
   .input {
     @apply w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-800 shadow-sm outline-none transition
-      placeholder:text-ink-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-200;
+      placeholder:text-ink-600 focus:border-brand-400 focus:ring-2 focus:ring-brand-200;
   }
   .select {
     @apply input appearance-none bg-no-repeat pr-9;
@@ -41,7 +41,7 @@
     @apply mb-1 block text-[13px] font-medium text-ink-600;
   }
   .th {
-    @apply px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-ink-400;
+    @apply px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-ink-600;
   }
   .td {
     @apply px-4 py-2.5 text-sm text-ink-600;
@@ -50,7 +50,7 @@
     @apply transition-colors hover:bg-ink-50/70;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition
       hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .pill {

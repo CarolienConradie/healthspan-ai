@@ -64,12 +64,12 @@ export default function Explorer() {
           women and men are analysed as separate populations, every grouping can
           be viewed overall or restricted to women or men.
         </p>
-        <p className="mt-2 text-xs leading-relaxed text-ink-400">
+        <p className="mt-2 text-xs leading-relaxed text-ink-600">
           The 2021-2023 cycle appears as a reference-only surface: its redesigned
           sleep and physical-activity items are not comparable with earlier
           cycles, so it is excluded from the models and headline statistics.
         </p>
-        <p className="mt-2 text-xs leading-relaxed text-ink-400">
+        <p className="mt-2 text-xs leading-relaxed text-ink-600">
           The intervals in this table are weighted but not design-based: they
           treat the weighted rows as an independent sample and do not adjust for
           NHANES&rsquo;s clustered, stratified design, so they are about a fifth
@@ -109,7 +109,7 @@ export default function Explorer() {
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                     sex === opt.key
                       ? "bg-white text-ink-900 shadow-sm"
-                      : "text-ink-500 hover:text-ink-800"
+                      : "text-ink-600 hover:text-ink-900"
                   }`}
                 >
                   {opt.label}
@@ -119,7 +119,7 @@ export default function Explorer() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-3 text-xs text-ink-400">
+        <div className="mt-4 flex flex-wrap gap-3 text-xs text-ink-600">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-4 rounded-full bg-ink-300" /> All adults
           </span>
@@ -198,7 +198,7 @@ export default function Explorer() {
               </tbody>
             </table>
             {rows.length > 30 && (
-              <p className="mt-2 text-xs text-ink-400">
+              <p className="mt-2 text-xs text-ink-600">
                 Showing first 30 of {rows.length} groups.
               </p>
             )}

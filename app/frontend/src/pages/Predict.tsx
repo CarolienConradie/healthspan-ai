@@ -70,7 +70,7 @@ function PercentileBar({ percentile }: { percentile: number }) {
           aria-hidden="true"
         />
       </div>
-      <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+      <div className="mt-1 flex justify-between text-[11px] text-slate-600">
         <span>lowest risk in sample</span>
         <span>median</span>
         <span>highest</span>
@@ -207,7 +207,7 @@ export default function Predict() {
       <Card title="Build a profile">
         {personas.length > 0 && (
           <div className="mb-4">
-            <p className="text-xs text-slate-500 mb-2">
+            <p className="text-xs text-slate-600 mb-2">
               Start from an example, then change anything you like. These are
               synthetic archetypes built from population distributions, not real
               people — and neither is the profile you build.
@@ -319,7 +319,7 @@ export default function Predict() {
 
       <div className="space-y-4">
         <Card title="How the model responds">
-          <p className="text-xs text-slate-500 mb-3">
+          <p className="text-xs text-slate-600 mb-3">
             Build any profile you like and see how the model reacts. This shows
             what it learned from thousands of survey responses &mdash; it is not
             an assessment of a person, and the profile you build is not a
@@ -329,7 +329,7 @@ export default function Predict() {
           {result ? (
             <>
               <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 p-4">
-                <p className="text-xs uppercase tracking-wide text-slate-500">
+                <p className="text-xs uppercase tracking-wide text-slate-600">
                   Where this profile sits
                 </p>
                 <p className="mt-1 text-sm text-ink-900">
@@ -384,7 +384,7 @@ export default function Predict() {
               </Alert>
             </>
           ) : (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-600">
               Pick an example profile above, or edit any field, then run the
               model to see which factors drive its output.
             </p>
@@ -393,7 +393,7 @@ export default function Predict() {
 
         {result && (
           <Card title="Which factors moved the output">
-            <p className="text-xs text-slate-500 mb-2">
+            <p className="text-xs text-slate-600 mb-2">
               This is the part worth reading. Each bar is how much one answer
               pushed the model&rsquo;s output up (red) or down (green), and how
               far. Change an answer on the left and watch the bars move &mdash;

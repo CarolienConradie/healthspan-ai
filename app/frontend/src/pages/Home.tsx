@@ -56,7 +56,7 @@ export default function Home() {
       </Card>
 
       {loading ? (
-        <p className="text-sm text-ink-400">Loading&hellip;</p>
+        <p className="text-sm text-ink-600">Loading&hellip;</p>
       ) : error ? (
         <p className="text-sm text-rose-600">{error}</p>
       ) : (
@@ -91,7 +91,7 @@ export default function Home() {
         }
       >
         {bySex.loading ? (
-          <p className="text-sm text-ink-400">Loading&hellip;</p>
+          <p className="text-sm text-ink-600">Loading&hellip;</p>
         ) : bySex.error ? (
           <p className="text-sm text-rose-600">{bySex.error}</p>
         ) : (
@@ -103,7 +103,7 @@ export default function Home() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-ink-900">{s.name}</p>
-                      <p className="text-xs text-ink-400">{s.blurb}</p>
+                      <p className="text-xs text-ink-600">{s.blurb}</p>
                     </div>
                     <p className={`text-3xl font-bold tabular-nums tracking-tight ${s.key === "Female" ? "text-brand-700" : "text-brand-900"}`}>
                       {stat.prevalence_pct.toFixed(1)}%
@@ -115,7 +115,7 @@ export default function Home() {
                       style={{ width: `${(stat.prevalence_pct / maxPrev) * 100}%` }}
                     />
                   </div>
-                  <p className="mt-2 text-xs text-ink-400">
+                  <p className="mt-2 text-xs text-ink-600">
                     95% CI {stat.ci_low.toFixed(1)}&ndash;{stat.ci_high.toFixed(1)} &middot; n =
                     {stat.n.toLocaleString()} ({stat.n_positive.toLocaleString()} elevated)
                   </p>
@@ -136,7 +136,7 @@ export default function Home() {
         }
       >
         {bySex.loading ? (
-          <p className="text-sm text-ink-400">Loading&hellip;</p>
+          <p className="text-sm text-ink-600">Loading&hellip;</p>
         ) : bySex.error ? (
           <p className="text-sm text-rose-600">{bySex.error}</p>
         ) : (
@@ -161,14 +161,14 @@ export default function Home() {
                       <td className="td font-medium text-ink-800">{label}</td>
                       <td className="td tabular-nums text-ink-600">
                         {female.or.toFixed(2)}
-                        <span className="text-ink-400">
+                        <span className="text-ink-600">
                           {" "}
                           ({female.ci_low.toFixed(2)}&ndash;{female.ci_high.toFixed(2)})
                         </span>
                       </td>
                       <td className="td tabular-nums text-ink-600">
                         {male.or.toFixed(2)}
-                        <span className="text-ink-400">
+                        <span className="text-ink-600">
                           {" "}
                           ({male.ci_low.toFixed(2)}&ndash;{male.ci_high.toFixed(2)})
                         </span>
@@ -178,7 +178,7 @@ export default function Home() {
                 })}
               </tbody>
             </table>
-            <p className="mt-3 text-xs leading-relaxed text-ink-400">
+            <p className="mt-3 text-xs leading-relaxed text-ink-600">
               OR &lt; 1 means a lower likelihood of elevated symptoms; OR &gt; 1 a higher
               likelihood. Estimates are mutually adjusted for the other listed factors and
               use pooled NHANES survey weights.

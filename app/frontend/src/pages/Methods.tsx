@@ -45,7 +45,7 @@ export default function Methods() {
         <Card title="The sample">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-slate-500">
+              <div className="text-xs uppercase tracking-wide text-slate-600">
                 People surveyed
               </div>
               <div className="mt-1 text-2xl font-semibold tabular-nums text-ink-900">
@@ -53,7 +53,7 @@ export default function Methods() {
               </div>
             </div>
             <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-slate-500">
+              <div className="text-xs uppercase tracking-wide text-slate-600">
                 Completed the questionnaire
               </div>
               <div className="mt-1 text-2xl font-semibold tabular-nums text-ink-900">
@@ -61,7 +61,7 @@ export default function Methods() {
               </div>
             </div>
             <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-slate-500">
+              <div className="text-xs uppercase tracking-wide text-slate-600">
                 With symptoms
               </div>
               <div className="mt-1 text-2xl font-semibold tabular-nums text-ink-900">
@@ -69,7 +69,7 @@ export default function Methods() {
               </div>
             </div>
             <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 px-4 py-3">
-              <div className="text-xs uppercase tracking-wide text-slate-500">
+              <div className="text-xs uppercase tracking-wide text-slate-600">
                 Average age
               </div>
               <div className="mt-1 text-2xl font-semibold tabular-nums text-ink-900">

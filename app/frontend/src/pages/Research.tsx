@@ -232,7 +232,7 @@ function FactorRanking({ factors }: { factors: RankedFactor[] }) {
                 />
                 <span className="text-ink-900">{factor.label}</span>
               </span>
-              <span className="shrink-0 tabular-nums text-xs text-slate-500">
+              <span className="shrink-0 tabular-nums text-xs text-slate-600">
                 {factor.female && `W ${factor.female.or.toFixed(2)}`}
                 {factor.female && factor.male && " · "}
                 {factor.male && `M ${factor.male.or.toFixed(2)}`}
@@ -249,7 +249,7 @@ function FactorRanking({ factors }: { factors: RankedFactor[] }) {
                 E={factor.min_e_value.toFixed(2)} {band.text}
               </span>
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">{factor.note}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">{factor.note}</p>
           </div>
         );
       })}
@@ -280,7 +280,7 @@ function CoverageBars({ rows }: { rows: CoverageRow[] }) {
       {rows.map((row) => {
         if (row.suppressed) {
           return (
-            <div key={row.group} className="flex items-baseline gap-3 text-xs text-slate-400">
+            <div key={row.group} className="flex items-baseline gap-3 text-xs text-slate-600">
               <span className="w-40 shrink-0">{row.group}</span>
               <span>too few respondents to estimate (n={row.n})</span>
             </div>
@@ -335,9 +335,9 @@ function Legend() {
 function Stat({ value, label, hint }: { value: string; label: string; hint?: string }) {
   return (
     <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 px-4 py-3">
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-xs uppercase tracking-wide text-slate-600">{label}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums text-ink-900">{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-slate-500">{hint}</div>}
+      {hint && <div className="mt-0.5 text-xs text-slate-600">{hint}</div>}
     </div>
   );
 }
@@ -408,7 +408,7 @@ export default function Research() {
               />
             </div>
 
-            <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            <p className="mt-4 text-xs leading-relaxed text-slate-600">
               &ldquo;Signs of depression&rdquo; means a score of 10 or more on
               the PHQ-9, a nine-question screening questionnaire. It indicates
               symptoms worth a conversation, not a diagnosis &mdash; only a
@@ -446,7 +446,7 @@ export default function Research() {
               <div className="mt-4 space-y-5">
                 {Object.entries(f.treatment_gap.strata).map(([stratum, rows]) => (
                   <div key={stratum}>
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
                       {STRATUM_LABEL[stratum] ?? stratum}
                     </h3>
                     <CoverageBars rows={rows} />

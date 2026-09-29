@@ -45,9 +45,9 @@ export default function App() {
             <Logo />
             <div>
               <p className="text-base font-bold leading-tight tracking-tight text-ink-900">
-                HealthSpan <span className="text-brand-600">AI</span>
+                HealthSpan <span className="text-brand-700">AI</span>
               </p>
-              <p className="text-[11px] text-ink-400">
+              <p className="text-[11px] text-ink-600">
                 NHANES 2005&ndash;2023 &middot; research &amp; education
               </p>
             </div>
@@ -66,7 +66,7 @@ export default function App() {
                 className={({ isActive }) =>
                   `whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                     isActive
-                      ? "bg-brand-600 text-white shadow-sm"
+                      ? "bg-brand-700 text-white shadow-sm"
                       : "text-ink-500 hover:bg-ink-100 hover:text-ink-800"
                   }`
                 }
@@ -99,7 +99,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-ink-200/70 bg-white">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-ink-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-ink-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
             Research and education only &middot; not medical advice. Data:
             CDC/NCHS NHANES 2005&ndash;2023 (models trained on 2005&ndash;2020).

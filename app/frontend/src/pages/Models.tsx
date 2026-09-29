@@ -243,7 +243,7 @@ export default function Models() {
         <State loading={metrics.loading} error={metrics.error} />
         {intervalData.length > 0 && (
           <>
-            <p className="text-xs text-slate-500 mb-3">
+            <p className="text-xs text-slate-600 mb-3">
               We tested three different prediction methods on the same group of
               people, none of whom were used to build them. The dot is each
               method&rsquo;s score; the line through it is the range the true
@@ -258,7 +258,7 @@ export default function Models() {
 
       {Object.keys(delong).length > 0 && (
         <Card title="Are the models actually different?">
-          <p className="text-xs text-slate-500 mb-3">
+          <p className="text-xs text-slate-600 mb-3">
             A formal test of whether the small differences above are real or
             just noise. All three methods are scored on exactly the same people,
             which is what makes the comparison fair. This test is unweighted, so
@@ -269,7 +269,7 @@ export default function Models() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-slate-500 border-b">
+                <tr className="text-left text-slate-600 border-b">
                   <th className="py-2 pr-4">Comparison</th>
                   <th className="py-2 pr-4">Difference</th>
                   <th className="py-2 pr-4">Chance of a fluke</th>
@@ -287,7 +287,7 @@ export default function Models() {
                         className={
                           d.p_value < 0.05
                             ? "text-amber-700"
-                            : "text-slate-500"
+                            : "text-slate-600"
                         }
                       >
                         {d.p_value < 0.05 ? "a real difference" : "too small to call"}
@@ -310,7 +310,7 @@ export default function Models() {
       <Card title="The threshold matters more than the model">
         {thresholdData.length > 0 && (
           <>
-            <p className="text-xs text-slate-500 mb-3">
+            <p className="text-xs text-slate-600 mb-3">
               {prevalence
                 ? `At ${pct(prevalence.weighted)} weighted prevalence, `
                 : "At roughly 9% prevalence, "}
@@ -378,7 +378,7 @@ export default function Models() {
           <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
             {(["logistic", "lightgbm"] as const).map((model) => (
               <div key={model}>
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
                   {LABELS[model] ?? model}
                 </h3>
                 <ul className="space-y-1 text-sm">
@@ -390,7 +390,7 @@ export default function Models() {
                       <span className="text-slate-600">
                         {row.feature.replace(/^(num|bin|cat)__/, "").replace(/_/g, " ")}
                       </span>
-                      <span className="font-mono text-xs text-slate-400">
+                      <span className="font-mono text-xs text-slate-600">
                         {row.mean_abs_shap.toFixed(3)}
                       </span>
                     </li>
@@ -423,7 +423,7 @@ export default function Models() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-slate-500 border-b">
+                <tr className="text-left text-slate-600 border-b">
                   <th className="py-2 pr-4">Model</th>
                   <th className="py-2 pr-4">Flags above</th>
                   <th className="py-2 pr-4">Caught</th>

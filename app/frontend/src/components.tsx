@@ -65,7 +65,7 @@ export function Stat({
   tone?: "brand" | "rose" | "ink";
 }) {
   const tones = {
-    brand: "text-brand-600",
+    brand: "text-brand-700",
     rose: "text-rose-600",
     ink: "text-ink-900",
   };
@@ -75,7 +75,7 @@ export function Stat({
       <p className={`mt-1 text-3xl font-bold tabular-nums tracking-tight ${tones[tone]}`}>
         {value}
       </p>
-      {sub && <p className="mt-1 text-xs text-ink-400">{sub}</p>}
+      {sub && <p className="mt-1 text-xs text-ink-600">{sub}</p>}
     </div>
   );
 }
@@ -110,7 +110,7 @@ export function State({
 }) {
   if (loading) {
     return (
-      <div className="flex items-center gap-3 py-6 text-sm text-ink-400">
+      <div className="flex items-center gap-3 py-6 text-sm text-ink-600">
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-300 border-t-brand-600" />
         Loading&hellip;
       </div>

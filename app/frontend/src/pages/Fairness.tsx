@@ -17,7 +17,7 @@ export default function Fairness() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-slate-500 border-b">
+                <tr className="text-left text-slate-600 border-b">
                   <th className="py-2 pr-4">Model</th>
                   <th className="py-2 pr-4">Subgroup</th>
                   <th className="py-2 pr-4">Value</th>
@@ -51,7 +51,7 @@ export default function Fairness() {
             </table>
           </div>
         )}
-        <p className="text-xs text-slate-500 mt-3">
+        <p className="text-xs text-slate-600 mt-3">
           Note: calibration (Brier) is worse for low-income and less-educated
           groups, so individual probabilities should be interpreted with care.
         </p>
