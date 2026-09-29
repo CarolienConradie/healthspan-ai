@@ -41,7 +41,7 @@ jobs:
       - name: Test with coverage
         run: |
           mkdir -p artifacts/models artifacts/explainability
-          pytest tests -q -p no:warnings \
+          pytest tests -p no:warnings \
             --cov=src --cov=app \
             --cov-report=term-missing \
             --cov-report=xml \
