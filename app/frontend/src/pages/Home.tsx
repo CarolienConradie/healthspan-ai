@@ -140,13 +140,18 @@ export default function Home() {
         ) : bySex.error ? (
           <p className="text-sm text-rose-600">{bySex.error}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Key numbers, scrollable"
+          >
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left">
-                  <th className="th">Association</th>
-                  <th className="th">Women</th>
-                  <th className="th">Men</th>
+                  <th scope="col" className="th">Association</th>
+                  <th scope="col" className="th">Women</th>
+                  <th scope="col" className="th">Men</th>
                 </tr>
               </thead>
               <tbody>

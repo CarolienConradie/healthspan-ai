@@ -266,14 +266,19 @@ export default function Models() {
             table above — it answers whether the models can be told apart, not
             what their population discrimination is.
           </p>
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Model comparison test, scrollable"
+          >
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-slate-600 border-b">
-                  <th className="py-2 pr-4">Comparison</th>
-                  <th className="py-2 pr-4">Difference</th>
-                  <th className="py-2 pr-4">Chance of a fluke</th>
-                  <th className="py-2 pr-4">Verdict</th>
+                  <th scope="col" className="py-2 pr-4">Comparison</th>
+                  <th scope="col" className="py-2 pr-4">Difference</th>
+                  <th scope="col" className="py-2 pr-4">Chance of a fluke</th>
+                  <th scope="col" className="py-2 pr-4">Verdict</th>
                 </tr>
               </thead>
               <tbody>
@@ -420,16 +425,21 @@ export default function Models() {
 
       <Card title="What that trade-off costs">
         {models.length > 0 && (
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Screening operating points, scrollable"
+          >
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-slate-600 border-b">
-                  <th className="py-2 pr-4">Model</th>
-                  <th className="py-2 pr-4">Flags above</th>
-                  <th className="py-2 pr-4">Caught</th>
-                  <th className="py-2 pr-4">Correctly cleared</th>
-                  <th className="py-2 pr-4">Right when it flags</th>
-                  <th className="py-2 pr-4">Share flagged</th>
+                  <th scope="col" className="py-2 pr-4">Model</th>
+                  <th scope="col" className="py-2 pr-4">Flags above</th>
+                  <th scope="col" className="py-2 pr-4">Caught</th>
+                  <th scope="col" className="py-2 pr-4">Correctly cleared</th>
+                  <th scope="col" className="py-2 pr-4">Right when it flags</th>
+                  <th scope="col" className="py-2 pr-4">Share flagged</th>
                 </tr>
               </thead>
               <tbody>

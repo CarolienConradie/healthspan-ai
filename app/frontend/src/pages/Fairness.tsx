@@ -14,19 +14,24 @@ export default function Fairness() {
         </p>
         <State loading={loading} error={error} />
         {data && (
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Subgroup performance, scrollable"
+          >
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-slate-600 border-b">
-                  <th className="py-2 pr-4">Model</th>
-                  <th className="py-2 pr-4">Subgroup</th>
-                  <th className="py-2 pr-4">Value</th>
-                  <th className="py-2 pr-4">N</th>
-                  <th className="py-2 pr-4">Positives</th>
-                  <th className="py-2 pr-4">ROC-AUC</th>
-                  <th className="py-2 pr-4">PR-AUC</th>
-                  <th className="py-2 pr-4">Brier</th>
-                  <th className="py-2 pr-4">Flag</th>
+                  <th scope="col" className="py-2 pr-4">Model</th>
+                  <th scope="col" className="py-2 pr-4">Subgroup</th>
+                  <th scope="col" className="py-2 pr-4">Value</th>
+                  <th scope="col" className="py-2 pr-4">N</th>
+                  <th scope="col" className="py-2 pr-4">Positives</th>
+                  <th scope="col" className="py-2 pr-4">ROC-AUC</th>
+                  <th scope="col" className="py-2 pr-4">PR-AUC</th>
+                  <th scope="col" className="py-2 pr-4">Brier</th>
+                  <th scope="col" className="py-2 pr-4">Flag</th>
                 </tr>
               </thead>
               <tbody>

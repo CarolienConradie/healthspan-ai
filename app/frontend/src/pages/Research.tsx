@@ -522,7 +522,12 @@ export default function Research() {
                 </>
               )}
             </p>
-            <div className="mt-4 overflow-x-auto">
+            <div
+              className="mt-4 overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Adjusted associations, scrollable"
+            >
               <div className="min-w-[40rem]">
                 <ForestPlot effects={f.effects} />
               </div>

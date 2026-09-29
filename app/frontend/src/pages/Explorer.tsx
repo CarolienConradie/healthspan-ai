@@ -133,14 +133,19 @@ export default function Explorer() {
 
         <State loading={loading} error={error} />
         {!loading && !error && (
-          <div className="mt-2 overflow-x-auto">
+          <div
+            className="mt-2 overflow-x-auto"
+            tabIndex={0}
+            role="region"
+            aria-label="Weighted prevalence by group, scrollable"
+          >
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left">
-                  <th className="th">Group</th>
-                  <th className="th">N</th>
-                  <th className="th">Prevalence %</th>
-                  <th className="th">95% CI</th>
+                  <th scope="col" className="th">Group</th>
+                  <th scope="col" className="th">N</th>
+                  <th scope="col" className="th">Prevalence %</th>
+                  <th scope="col" className="th">95% CI</th>
                 </tr>
               </thead>
               <tbody>
