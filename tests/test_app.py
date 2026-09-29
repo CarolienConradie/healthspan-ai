@@ -125,18 +125,19 @@ def test_research_and_methodology(client):
 def test_cors_allows_only_the_configured_origins(client):
     """A hosted API must not accept arbitrary browser origins.
 
-    The default allowlist is the two local dev origins. That is the contract
-    CORS_ORIGINS exists to override at deploy time — a wildcard would leave any
-    website able to read responses.
+    The default allowlist is the two local dev origins on the port
+    vite.config.ts actually serves. That is the contract CORS_ORIGINS exists to
+    override at deploy time — a wildcard would leave any website able to read
+    responses.
     """
     allowed = client.options(
         "/api/health",
         headers={
-            "Origin": "http://localhost:5173",
+            "Origin": "http://localhost:5176",
             "Access-Control-Request-Method": "GET",
         },
     )
-    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5176"
 
     denied = client.options(
         "/api/health",

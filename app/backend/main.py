@@ -33,11 +33,17 @@ app = FastAPI(
 # origins; a hosted API sets CORS_ORIGINS to its frontend's origin(s) to avoid
 # accepting arbitrary websites. No credentials are used, so "*" would work, but
 # an explicit list keeps the contract visible.
+#
+# Port 5176 is the one vite.config.ts actually serves. The default named 5173
+# — Vite's stock port, which this project does not use — and the mismatch was
+# masked because `npm run dev` proxies /api, making requests same-origin. It
+# surfaces the moment VITE_API_BASE points the frontend straight at the API,
+# which is exactly what the deployment notes tell you to do.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         o.strip()
-        for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+        for o in os.environ.get("CORS_ORIGINS", "http://localhost:5176,http://127.0.0.1:5176").split(",")
         if o.strip()
     ],
     allow_methods=["GET", "POST"],
