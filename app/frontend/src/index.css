@@ -66,3 +66,21 @@
 .nice-scroll::-webkit-scrollbar-thumb {
   @apply rounded-full bg-ink-300;
 }
+
+/* Honour a reduced-motion preference.
+ *
+ * The stylesheet carries transitions on nav links, buttons and table rows plus
+ * a fadeUp keyframe animation, and nothing here asked whether the reader wants
+ * them. For vestibular sensitivity the movement is the problem, so this cuts it
+ * to effectively nothing rather than trying to shorten it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

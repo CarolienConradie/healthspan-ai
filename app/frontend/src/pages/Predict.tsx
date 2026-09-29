@@ -292,9 +292,16 @@ export default function Predict() {
             <legend className="text-slate-600 mb-1">Chronic conditions</legend>
             <div className="grid grid-cols-2 gap-1 max-h-40 overflow-y-auto border border-slate-200 rounded p-2">
               {CONDITIONS.map((c) => (
-                <label key={c} className="flex items-center gap-1.5">
+                // The row is the target, not just the box: a 13px default
+                // checkbox is well under the 24px minimum, and the label being
+                // clickable is what makes the whole line hit-testable.
+                <label
+                  key={c}
+                  className="flex min-h-[24px] cursor-pointer items-center gap-1.5 py-1"
+                >
                   <input
                     type="checkbox"
+                    className="h-[18px] w-[18px] shrink-0 accent-brand-700"
                     checked={conditions.includes(c)}
                     onChange={(e) =>
                       setConditions((prev) =>
