@@ -123,3 +123,31 @@ def test_split_is_shared_across_sexes():
     assert not set(female.test_idx) & set(split.train_idx)
     assert not set(male.test_idx) & set(split.train_idx)
     assert len(female.test_idx) + len(male.test_idx) == len(split.test_idx)
+
+
+def test_excluded_columns_never_reach_the_feature_matrix():
+    """The exclusion list must actually govern the feature allowlist.
+
+    build_features keeps an allowlist, which is what really prevents leakage,
+    while _EXCLUDED sat beside it naming the outcome, the survey weight and the
+    design columns under the heading "Columns never used as features". It was
+    referenced nowhere — the one occurrence in the codebase was its own
+    definition — so it read as a guard while enforcing nothing. Adding
+    phq_score to CONTINUOUS_COLS would have leaked the target with the list
+    still sitting there looking authoritative.
+
+    Asserting the two are disjoint is what turns the comment into a check.
+    """
+    from src.features.build_features import (
+        _EXCLUDED,
+        BINARY_COLS,
+        CATEGORICAL_COLS,
+        CONTINUOUS_COLS,
+    )
+
+    allowlist = set(CONTINUOUS_COLS + CATEGORICAL_COLS + BINARY_COLS)
+    leaked = allowlist & _EXCLUDED
+    assert not leaked, f"excluded columns present in the feature allowlist: {sorted(leaked)}"
+
+    # The list is only meaningful if it still names the things that matter.
+    assert {"phq_elevated", "phq_score", "sample_weight", "survey_psu", "survey_strata"} <= _EXCLUDED
