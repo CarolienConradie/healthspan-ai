@@ -1,4 +1,5 @@
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Explorer from "./pages/Explorer";
 import Fairness from "./pages/Fairness";
 import Home from "./pages/Home";
@@ -20,6 +21,35 @@ const LINKS = [
   { to: "/methods", label: "Methods" },
 ];
 
+// One heading and one document title per route.
+//
+// Every page rendered its content straight into <main> with no <h1> — Card
+// emits <h2> — so each route opened on a level-2 heading with no level 1 above
+// it, and all seven shared the single <title> from index.html. For a screen
+// reader that means nothing announces which page you landed on, and heading
+// navigation starts mid-hierarchy.
+//
+// The heading is sr-only so the visual design is untouched: this is an
+// accessibility gap, not a redesign.
+const PAGE_TITLES: Record<string, string> = {
+  "/": "Home",
+  "/research": "Findings",
+  "/explorer": "Explore the data",
+  "/models": "Models",
+  "/predict": "What-if tool",
+  "/methods": "Methods",
+  "/fairness": "Fairness",
+};
+
+function PageHeading() {
+  const { pathname } = useLocation();
+  const name = PAGE_TITLES[pathname] ?? "HealthSpan AI";
+  useEffect(() => {
+    document.title = `${name} · HealthSpan AI`;
+  }, [name]);
+  return <h1 className="sr-only">{name}</h1>;
+}
+
 function Logo() {
   return (
     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-sm">
@@ -39,6 +69,14 @@ function Logo() {
 export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
+      {/* The nav repeats on every page and runs to 45 focusable elements on
+          the What-if form, so a keyboard user needs a way past it. */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-40 border-b border-ink-200/60 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
@@ -78,7 +116,8 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        <PageHeading />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/research" element={<Research />} />
