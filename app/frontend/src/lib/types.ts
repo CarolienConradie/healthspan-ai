@@ -92,9 +92,26 @@ export interface FairnessRow {
   value: string;
   n: number;
   n_positive: number;
+  // Unweighted, respondent-level, kept for continuity with earlier reports.
   roc_auc: number;
   pr_auc: number;
   brier: number;
+  // Survey-weighted, because the deployed cut-off was itself selected on
+  // weighted data. oe_ratio is calibration-in-the-large: 1.0 is perfect, and
+  // unlike Brier it does not move with the subgroup's prevalence.
+  observed_rate: number;
+  expected_rate: number;
+  oe_ratio: number;
+  calibration_intercept: number;
+  calibration_slope: number;
+  // The model as it ships: metrics at that sex's own screening cut-off.
+  threshold: number;
+  sensitivity: number;
+  specificity: number;
+  ppv: number;
+  flagged_rate: number;
+  sensitivity_lo: number | null;
+  sensitivity_hi: number | null;
   warning: boolean;
 }
 
