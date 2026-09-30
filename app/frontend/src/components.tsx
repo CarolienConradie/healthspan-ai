@@ -119,3 +119,135 @@ export function State({
   if (error) return <Alert kind="error">Failed to load: {error}</Alert>;
   return null;
 }
+
+export interface IntervalDatum {
+  name: string;
+  point: number;
+  lo: number;
+  hi: number;
+  /** Drawn hollow — an estimate the sample is too small to compare. */
+  muted?: boolean;
+}
+
+/**
+ * Point-and-interval (forest) plot, drawn directly as SVG.
+ *
+ * Recharts' ErrorBar misplaces the whiskers under a vertical-layout scatter,
+ * and on both pages that use this the whiskers carry the message — one claims
+ * the intervals overlap, the other that they do not. Hand-drawing it keeps the
+ * geometry exact and costs less than working around the library.
+ */
+export function IntervalPlot({
+  data,
+  domain,
+  axisLabel,
+  tickFormat = (v: number) => v.toFixed(3),
+  accent = "#0ea5e9",
+  reference,
+}: {
+  data: IntervalDatum[];
+  domain: [number, number];
+  axisLabel: string;
+  tickFormat?: (value: number) => string;
+  accent?: string;
+  /** A vertical line to compare every row against, e.g. a stated target. */
+  reference?: { value: number; label: string };
+}) {
+  const width = 720;
+  const rowHeight = 46;
+  const labelWidth = 150;
+  const padRight = 24;
+  const axisHeight = 30;
+  const height = data.length * rowHeight + axisHeight;
+  const plotWidth = width - labelWidth - padRight;
+
+  const [min, max] = domain;
+  const x = (value: number) => labelWidth + ((value - min) / (max - min)) * plotWidth;
+
+  const ticks = Array.from({ length: 5 }, (_, i) => min + ((max - min) * i) / 4);
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      width="100%"
+      role="img"
+      aria-label={axisLabel}
+    >
+      {ticks.map((t) => (
+        <g key={t}>
+          <line
+            x1={x(t)}
+            x2={x(t)}
+            y1={8}
+            y2={data.length * rowHeight}
+            stroke="#e2e8f0"
+            strokeDasharray="3 3"
+          />
+          <text
+            x={x(t)}
+            y={data.length * rowHeight + 20}
+            textAnchor="middle"
+            fontSize={12}
+            fill="#64748b"
+          >
+            {tickFormat(t)}
+          </text>
+        </g>
+      ))}
+
+      {reference && (
+        <g>
+          <line
+            x1={x(reference.value)}
+            x2={x(reference.value)}
+            y1={8}
+            y2={data.length * rowHeight}
+            stroke="#0f172a"
+            strokeWidth={1.2}
+          />
+          <text
+            x={x(reference.value) + 4}
+            y={18}
+            fontSize={11}
+            fill="#0f172a"
+          >
+            {reference.label}
+          </text>
+        </g>
+      )}
+
+      {data.map((d, i) => {
+        const y = i * rowHeight + rowHeight / 2;
+        return (
+          <g key={d.name}>
+            <text x={labelWidth - 12} y={y + 4} textAnchor="end" fontSize={12} fill="#334155">
+              {d.name}
+            </text>
+            <line x1={x(d.lo)} x2={x(d.hi)} y1={y} y2={y} stroke="#334155" strokeWidth={1.5} />
+            <line x1={x(d.lo)} x2={x(d.lo)} y1={y - 6} y2={y + 6} stroke="#334155" strokeWidth={1.5} />
+            <line x1={x(d.hi)} x2={x(d.hi)} y1={y - 6} y2={y + 6} stroke="#334155" strokeWidth={1.5} />
+            <circle
+              cx={x(d.point)}
+              cy={y}
+              r={6}
+              fill={d.muted ? "#ffffff" : accent}
+              stroke={accent}
+              strokeWidth={d.muted ? 2 : 0}
+            />
+            <title>{`${d.name}: ${tickFormat(d.point)} (95% CI ${tickFormat(d.lo)}-${tickFormat(d.hi)})`}</title>
+          </g>
+        );
+      })}
+
+      <text
+        x={labelWidth + plotWidth / 2}
+        y={height - 1}
+        textAnchor="middle"
+        fontSize={12}
+        fill="#64748b"
+      >
+        {axisLabel}
+      </text>
+    </svg>
+  );
+}

@@ -12,6 +12,8 @@ import json
 
 import pandas as pd
 
+from src.analysis.eda import PIR_LABELS
+from src.models import fairness
 from src.models.train import MODELS
 from src.utils.config import get_config
 from src.utils.paths import model_artifacts_dir, model_cards_dir, reports_dir
@@ -40,6 +42,7 @@ def build() -> str:
     temporal = _load("temporal_metrics.json")
     train_summary = _load("train_summary.json")
     calibrated = _load("calibrated_metrics.json")
+    gap = _load("fairness_gap.json")
     eda = json.loads((reports_dir() / "eda" / "eda_summary.json").read_text())
     config = get_config()
 
@@ -227,23 +230,84 @@ def build() -> str:
         add("## Fairness")
         add("")
         add(f"Subgroup performance is measured across {len(table)} strata "
-            "(sex, age band, race/ethnicity, education, income) and published in")
+            "(sex, age band, education, income) and published in")
         add("`artifacts/models/fairness_report.csv`.")
         add("")
-        if "flagged" in table.columns:
-            flagged = table[table["flagged"]]
-            if len(flagged):
-                add(f"{len(flagged)} subgroup(s) flagged for degraded performance:")
-                add("")
-                for _, row in flagged.iterrows():
-                    add(f"- {row.get('sex', '?')} / {row.get('group', '?')} "
-                        f"(n={row.get('n', 0)})")
-                add("")
-        add("Calibration remains weakest for low-income and less-educated")
-        add("respondents — the groups with the highest prevalence. A tool least")
-        add("reliable where burden is greatest is a real harm, and is the primary")
-        add("reason this project refuses individual-level use.")
+
+        warned = table[table["warning"]] if "warning" in table.columns else table.iloc[0:0]
+        if len(warned):
+            add(f"{len(warned)} subgroup(s) too small to interpret "
+                f"(n < {fairness.MIN_N} or fewer than {fairness.MIN_POSITIVES} cases). "
+                "Their estimates are reported but should not be compared:")
+            add("")
+            for _, row in warned.iterrows():
+                add(f"- {row['model']} / {row['subgroup']} = {row['value']} "
+                    f"(n={int(row['n'])}, {int(row['n_positive'])} cases)")
+            add("")
+
+        add("### Calibration is not the gradient the Brier score suggests")
         add("")
+        add("This report previously ranked subgroups by Brier score and concluded")
+        add("that calibration was worst for low-income and less-educated")
+        add("respondents. Brier is bounded by the base rate, so a perfectly")
+        add("calibrated model still scores a high-prevalence subgroup worse — the")
+        add("apparent gradient was substantially the prevalence gradient. Measured")
+        add("by calibration-in-the-large (observed/expected, which is")
+        add("prevalence-invariant) the picture is different:")
+        add("")
+        if "oe_ratio" in table.columns:
+            income = table[table["subgroup"] == "income_group"].copy()
+            # Sort by income, not alphabetically: "<1.0" sorts last as a string,
+            # which would hide the monotone Brier gradient the text points at.
+            income["value"] = pd.Categorical(
+                income["value"], categories=list(PIR_LABELS), ordered=True
+            )
+            add("| Model | Income (PIR) | n | Brier | O/E | Sens. @ cut-off | Flagged |")
+            add("|---|---|---|---|---|---|---|")
+            for _, row in income.sort_values(["model", "value"]).iterrows():
+                flag = " ⚠" if row["warning"] else ""
+                add(f"| {row['model']} | {row['value']}{flag} | {int(row['n'])} | "
+                    f"{row['brier']:.3f} | {row['oe_ratio']:.2f} | "
+                    f"{row['sensitivity']:.2f} "
+                    f"[{row['sensitivity_lo']:.2f}–{row['sensitivity_hi']:.2f}] | "
+                    f"{row['flagged_rate']:.0%} |")
+            add("")
+            add("Brier falls monotonically with income; O/E does not trend. The")
+            add("honest statement is that calibration-in-the-large is close to flat")
+            add("across income for women, and that the real miscalibration is in")
+            add("men below the poverty line, whose burden the model under-predicts.")
+            add("")
+
+        if gap and gap.get("widest"):
+            w = gap["widest"]
+            lo, hi = w["lowest"], w["highest"]
+            add("### The cost of a single screening cut-off")
+            add("")
+            add("The model ships one cut-off per sex, and a single cut-off on a")
+            add("calibrated score necessarily flags more of a high-prevalence group.")
+            add("That is an equity cost of the operating point, and it is larger than")
+            add("any difference in ROC-AUC between subgroups:")
+            add("")
+            add(f"- Widest spread: **{w['group']}**, "
+                f"{w['spread']:.2f} sensitivity.")
+            add(f"- {hi['value']}: sensitivity {hi['sensitivity']:.2f} "
+                f"[{hi['lo']:.2f}–{hi['hi']:.2f}], {hi['flagged_rate']:.0%} flagged.")
+            add(f"- {lo['value']}: sensitivity {lo['sensitivity']:.2f} "
+                f"[{lo['lo']:.2f}–{lo['hi']:.2f}], {lo['flagged_rate']:.0%} flagged.")
+            add("")
+            overlap = lo["hi"] >= hi["lo"]
+            add("The bootstrap intervals "
+                + ("overlap, so this spread is not established beyond sampling noise."
+                   if overlap else
+                   "do not overlap, so this is a real gap rather than sampling noise."))
+            add("")
+            add("Equalising sensitivity across these groups requires *unequal* cut-offs,")
+            add("which raises the flag rate (and lowers PPV) in the groups currently")
+            add("under-detected. There is no choice of a single threshold that removes")
+            add("the gap; this is the calibration/equal-opportunity trade-off, stated")
+            add("rather than hidden. It is a primary reason this project refuses")
+            add("individual-level use.")
+            add("")
 
     add("## Limitations")
     add("")

@@ -124,3 +124,134 @@ def test_readme_model_table_matches_metrics():
         assert _readme_has(
             f"{roc['point']:.3f} [{roc['lo']:.3f}–{roc['hi']:.3f}]"
         ), f"{name}: README does not carry {roc['point']:.3f} [{roc['lo']:.3f}-{roc['hi']:.3f}]"
+
+
+# --------------------------------------------------------------- fairness
+
+FAIRNESS = reports_dir() / "fairness"
+ETHICS = (REPO_ROOT / "docs" / "ethics.md").read_text()
+
+
+def _ethics_has(text: str) -> bool:
+    return re.sub(r"\s+", " ", text) in re.sub(r"\s+", " ", ETHICS)
+
+
+def _fairness_gap() -> dict:
+    path = FAIRNESS / "fairness_gap.json"
+    if not path.is_file():
+        pytest.skip("fairness summary not published; run `healthspan-fairness`")
+    return json.loads(path.read_text())
+
+
+def test_readme_and_ethics_quote_the_real_sensitivity_gap():
+    """The detection gap is the project's headline equity claim.
+
+    It is quoted in three places (README limitations, ethics section 5, the model
+    card) and derived in one (``fairness_gap.json``). This is the check that keeps
+    them the same number.
+    """
+    widest = _fairness_gap()["widest"]
+    lo, hi = widest["lowest"], widest["highest"]
+
+    for label, doc in (("README", _readme_has), ("ethics", _ethics_has)):
+        assert doc(f"{hi['sensitivity']:.2f} (CI {hi['lo']:.2f}–{hi['hi']:.2f})") or doc(
+            f"{hi['sensitivity']:.2f} (95% CI {hi['lo']:.2f}–{hi['hi']:.2f})"
+        ), f"{label} does not carry the best-detected band {hi['sensitivity']:.2f}"
+        assert doc(f"{lo['sensitivity']:.2f}"), (
+            f"{label} does not carry the worst-detected sensitivity "
+            f"{lo['sensitivity']:.2f}"
+        )
+        assert doc(f"{lo['hi']:.2f})"), (
+            f"{label} does not carry the worst band's upper bound {lo['hi']:.2f}"
+        )
+
+
+def test_documented_flag_rates_match_the_artifact():
+    widest = _fairness_gap()["widest"]
+    for share in (widest["highest"]["flagged_rate"], widest["lowest"]["flagged_rate"]):
+        assert _readme_has(f"{share:.0%}"), f"README does not carry flag rate {share:.0%}"
+
+
+def test_the_gap_claimed_as_real_actually_has_disjoint_intervals():
+    """The docs say the intervals do not overlap. They must actually not overlap.
+
+    If a retrain narrows the gap or widens the intervals, this fails and the
+    prose has to be rewritten rather than quietly becoming false.
+    """
+    widest = _fairness_gap()["widest"]
+    assert widest["lowest"]["hi"] < widest["highest"]["lo"], (
+        "README and ethics claim the intervals do not overlap, but they now do "
+        f"({widest['lowest']['hi']:.3f} >= {widest['highest']['lo']:.3f})"
+    )
+    assert _readme_has("intervals do not overlap") or _ethics_has(
+        "intervals do not overlap"
+    )
+
+
+def test_oe_range_for_women_matches_the_published_table():
+    """The claim that calibration is flat across income for women is checkable."""
+    path = FAIRNESS / "fairness_report.csv"
+    if not path.is_file():
+        pytest.skip("fairness summary not published; run `healthspan-fairness`")
+    table = pd.read_csv(path)
+    women = table[(table["model"] == "Female") & (table["subgroup"] == "income_group")]
+    low, high = women["oe_ratio"].min(), women["oe_ratio"].max()
+
+    assert _readme_has(f"O/E {low:.2f}–{high:.2f}"), (
+        f"README must quote the women's O/E range {low:.2f}-{high:.2f}"
+    )
+    assert _ethics_has(f"O/E {low:.2f} to {high:.2f}"), (
+        f"ethics must quote the women's O/E range {low:.2f} to {high:.2f}"
+    )
+    # The point of the correction: no trend, whereas Brier falls monotonically.
+    brier = women.set_index("value")["brier"]
+    order = ["<1.0", "1.0-1.99", "2.0-2.99", "3.0-3.99", ">=4.0"]
+    ordered = [brier[v] for v in order if v in brier.index]
+    assert ordered == sorted(ordered, reverse=True), (
+        "Brier no longer falls monotonically with income, so the documented "
+        "explanation of the artifact needs revisiting"
+    )
+
+
+def test_male_poverty_oe_is_quoted_where_it_is_claimed():
+    """The one real miscalibration must be quoted from the artifact, not memory."""
+    path = FAIRNESS / "fairness_report.csv"
+    if not path.is_file():
+        pytest.skip("fairness summary not published; run `healthspan-fairness`")
+    table = pd.read_csv(path)
+    row = table[
+        (table["model"] == "Male")
+        & (table["subgroup"] == "income_group")
+        & (table["value"] == "<1.0")
+    ]
+    assert len(row) == 1
+    oe = float(row.iloc[0]["oe_ratio"])
+
+    assert _readme_has(f"O/E {oe:.2f}"), f"README does not carry male O/E {oe:.2f}"
+    assert _ethics_has(f"O/E {oe:.2f}"), f"ethics does not carry male O/E {oe:.2f}"
+
+
+def test_no_document_still_claims_the_brier_calibration_gradient():
+    """The retracted claim must not reappear anywhere it was published.
+
+    Each of these phrasings was in the tree before the metric was corrected. The
+    ethics document and README may *describe* the retraction (they do), but must
+    not assert it as a current finding.
+    """
+    retracted = (
+        "Calibration is worse for low-income and less-educated subgroups",
+        "calibration (Brier) is worse for low-income and less-educated",
+        "Calibration remains weakest for low-income and less-educated",
+    )
+    card = (REPO_ROOT / "reports" / "model_cards" / "model_cards.md").read_text()
+    fairness_page = (
+        REPO_ROOT / "app" / "frontend" / "src" / "pages" / "Fairness.tsx"
+    ).read_text()
+
+    for claim in retracted:
+        for name, text in (
+            ("README.md", README),
+            ("model_cards.md", card),
+            ("Fairness.tsx", fairness_page),
+        ):
+            assert claim not in text, f"{name} still asserts the retracted claim: {claim!r}"

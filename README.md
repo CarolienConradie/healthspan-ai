@@ -32,7 +32,7 @@ diagnosis.**
 | **Communicating uncertainty** | Factors ranked by effect size *with their fragility attached*, so the associations that would collapse under weak confounding are as visible as the ones that hold |
 | **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
 | **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
-| **Fairness** | Subgroup performance across 34 strata, published rather than assumed, with harms documented |
+| **Fairness** | Subgroup performance across 34 strata, measured **at the cut-off the model actually ships** — which exposed a 0.46 sensitivity gap by income that threshold-free metrics had hidden, and showed the previously published calibration gradient to be largely a Brier artifact |
 | **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, reproducible config-driven pipeline |
 
 <p align="center">
@@ -263,9 +263,17 @@ models returns an actionable 503 rather than a stack trace.
   narrow.
 - PHQ-9 ≥ 10 indicates elevated symptoms, not a clinical diagnosis.
 - Class imbalance (8.9% positive) caps PR-AUC and PPV at any useful sensitivity.
-- Calibration is worse for low-income and less-educated subgroups — the groups
-  with the highest prevalence (see [model card](reports/model_cards/model_cards.md)
-  and [ethics](docs/ethics.md)).
+- **Detection depends on income.** At the deployed cut-off, sensitivity for
+  women runs from 0.92 (CI 0.86–0.96) below the poverty line to 0.45
+  (0.27–0.68) at PIR ≥ 4.0, and the share flagged from 68% to 16%. The
+  intervals do not overlap. No single threshold removes this; equalising
+  sensitivity requires unequal cut-offs and a higher flag rate in the
+  under-detected groups. Calibration-in-the-large is close to flat across income
+  for women (O/E 0.98–1.12); the one real miscalibration is men below the
+  poverty line (O/E 1.23). An earlier version of this README reported a
+  calibration gradient from Brier scores — Brier is bounded by the base rate, so
+  that gradient was largely prevalence. See
+  [model card](reports/model_cards/model_cards.md) and [ethics](docs/ethics.md).
 - Discrimination degrades by 0.02–0.03 AUC against an unseen later wave, so the
   random-split metrics overstate real deployment performance.
 
