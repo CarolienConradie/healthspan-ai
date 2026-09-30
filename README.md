@@ -7,6 +7,16 @@ Explainable ML platform for sleep, lifestyle and depressive symptoms, built on p
 
 [Model card](reports/model_cards/model_cards.md) · [Analysis notebook](notebooks/01_exploratory_analysis.ipynb) · [Research report](reports/research_report/eda_statistics_findings.md) · [Ethics](docs/ethics.md)
 
+> **Status: work in progress — and a personal passion project.** This is research
+> I do in my own time, outside of client work, and it is ongoing rather than
+> finished. The pipeline is reproducible and the committed numbers are checked
+> against their artifacts by the test suite, but the model is still being
+> extended, and the cohort is US-only.
+>
+> It is one of several projects I work on. The rest stay private while they are
+> in flight — I am happy to walk through any of them, or share read-only access,
+> on request.
+
 ---
 
 A full data-science pipeline — raw survey files to a served, explainable API —
