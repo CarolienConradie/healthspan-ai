@@ -158,8 +158,18 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     return out[keep].copy()
 
 
-def make_preprocessor():
-    """Shared ColumnTransformer used by every model (consistent encodings)."""
+def make_preprocessor(columns: list[str] | None = None):
+    """Shared ColumnTransformer used by every model (consistent encodings).
+
+    ``columns`` restricts it to a subset of the feature matrix, which the
+    transport experiment needs: only 25 of the 36 features exist in the
+    2021-2023 cycle, and a transformer that still names the other 11 cannot be
+    fitted on that frame. Passing None keeps every column, so every existing
+    caller is unaffected and the encodings they produce are unchanged.
+    """
+    def present(names: list[str]) -> list[str]:
+        return names if columns is None else [c for c in names if c in columns]
+
     numeric = Pipeline(
         [
             ("impute", SimpleImputer(strategy="median")),
@@ -175,9 +185,9 @@ def make_preprocessor():
     )
     pre = ColumnTransformer(
         transformers=[
-            ("num", numeric, CONTINUOUS_COLS),
-            ("bin", binary, BINARY_COLS),
-            ("cat", categorical, CATEGORICAL_COLS),
+            ("num", numeric, present(CONTINUOUS_COLS)),
+            ("bin", binary, present(BINARY_COLS)),
+            ("cat", categorical, present(CATEGORICAL_COLS)),
         ]
     )
     return pre

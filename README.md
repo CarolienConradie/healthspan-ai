@@ -36,7 +36,7 @@ diagnosis.**
 |---|---|
 | **Survey methodology** | Design-based variance (Taylor linearization on PSU/strata, design effect 2.6), weights applied to estimation *and* model fitting, weighted CV and metrics throughout |
 | **Data integrity** | Caught and documented an NHANES file-overlap trap that silently double-counts 5,569 respondents |
-| **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, and a temporal holdout against an unseen survey wave |
+| **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, a temporal holdout against an unseen survey wave, and a 2021–23 transport test that separates the cost of a redesigned questionnaire from real change — then declines to claim the change |
 | **Sensitivity analysis** | E-values quantifying how strong unmeasured confounding would need to be, and multiple imputation showing the results survive the dropped respondents |
 | **Treatment access** | Prescription records linked to symptom status, showing who with elevated symptoms actually receives treatment |
 | **Communicating uncertainty** | Factors ranked by effect size *with their fragility attached*, so the associations that would collapse under weak confounding are as visible as the ones that hold. Every served prediction carries a design-based interval from the same replicate machinery |
@@ -138,6 +138,18 @@ split, so pooled and sex-specific models are directly comparable.
   probabilities sit on different scales per sex, so the shared 0.056 overshoots
   the target for women — flagging about half of them (0.89 sensitivity) — and
   just misses it for men (0.80).
+- **Transport to 2021–2023, with the two effects separated.** The
+  post-pandemic cycle redesigned its sleep and activity questionnaires, so 10 of
+  the model's 36 features do not exist in it — including `told_trouble_sleeping`,
+  the strongest adjusted association in both sexes. Scoring a model that *can*
+  run on 2021–23 against that cycle alone gives a 0.097 AUC drop, which reads as
+  post-pandemic degradation and would be wrong. Scoring the same reduced model
+  on both periods splits it: **0.053 is the cost of the missing questionnaire**
+  (0.793 → 0.740 on the 2017–2020 holdout) and **0.043 is the change between
+  periods** (0.740 → 0.696), with a 95% interval of [0.000, 0.088] that touches
+  zero — and the sleep crosswalk, which is an instrument assumption rather than a
+  fact, moves it to [−0.010, 0.077]. So no change in discrimination is claimed.
+  What did change is prevalence: **8.4% → 12.2%** between the two periods.
 - Hyperparameters come from an Optuna search logged to MLflow. The gains were
   marginal (≤0.007 CV AUC), which is itself the finding: this problem is limited
   by the signal in self-reported survey data, not by model capacity.
@@ -202,6 +214,7 @@ healthspan-explain     # SHAP global + local
 healthspan-fairness    # subgroup performance
 healthspan-temporal    # train 2005-2016, test on the unseen 2017-2020 wave
 healthspan-intervals   # Rao-Wu replicate refits behind the prediction interval
+healthspan-transport   # 2021-23 transport: feature loss vs period change
 healthspan-model-card  # regenerate the model card from the artifacts
 ```
 

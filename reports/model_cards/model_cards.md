@@ -81,6 +81,40 @@ The random-split figures are therefore optimistic as an estimate of
 real-world deployment performance, and the temporal numbers are the
 honest ones to quote.
 
+### Transport to 2021–2023
+
+The post-pandemic cycle redesigned its sleep and physical-activity
+questionnaires, so 10 of the model's
+36 features do not exist in it — including
+`told_trouble_sleeping`, the strongest adjusted association in both
+sexes. A model that can be scored on 2021–2023 is therefore a weaker
+model, and running it against that cycle alone measures two things at
+once. Scoring the *same* reduced model on both periods separates them:
+
+| | ROC-AUC [95% CI] | n | Prevalence |
+|---|---|---|---|
+| Full model, 2017–2020 | 0.793 [0.769–0.818] | 7,888 | 8.4% |
+| Reduced model, 2017–2020 | 0.740 [0.702–0.773] | 7,888 | 8.4% |
+| Reduced model, 2021–2023 | 0.696 [0.668–0.724] | 5,210 | 12.2% |
+
+- Cost of losing those features: **+0.053** AUC.
+- Change between periods: **+0.043** [+0.000, +0.088].
+
+Reported naively, the drop would be +0.097 and would read as
+post-pandemic degradation. Most of it is the missing questionnaire.
+
+**Conclusion.** No established change in discrimination on 2021-2023: the interval for the difference touches zero, and the two defensible crosswalk choices do not agree. What did change is prevalence. Weighted prevalence of
+elevated symptoms rose from 8.4%
+to 12.2% between the two periods.
+
+The sleep crosswalk is an assumption, not a fact: SLD010H asked usual
+hours directly, the redesigned SLD012 derives them from bed and wake
+times, and the means differ by +0.511 hours (7.083 → 7.594).
+Every number above is therefore computed both ways; with the sleep
+crosswalk the between-period change is +0.032 [-0.010, +0.077].
+The two do not agree on whether there is a change at all, which is
+why none is claimed.
+
 ## Deployed model: sex-specific logistic regression
 
 Women and men are modelled as **separate populations** — prevalence and

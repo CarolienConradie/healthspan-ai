@@ -85,7 +85,8 @@ $(REPORTS)/eda/treatment_gap.json: $(DATA) src/analysis/treatment_gap.py
 
 models: $(ARTIFACTS)/metrics.json $(ARTIFACTS)/sex_models_metrics.json \
         $(ARTIFACTS)/fairness_report.csv $(ARTIFACTS)/temporal_metrics.json \
-        $(EXPLAIN)/global_importance.json $(ARTIFACTS)/replicates_female.npz
+        $(EXPLAIN)/global_importance.json $(ARTIFACTS)/replicates_female.npz \
+        $(ARTIFACTS)/transport_metrics.json
 
 $(ARTIFACTS)/train_summary.json: $(DATA) $(SPLITS) src/models/train.py
 	healthspan-train
@@ -118,6 +119,12 @@ $(ARTIFACTS)/temporal_metrics.json: $(DATA) $(SPLITS) src/models/temporal.py
 $(ARTIFACTS)/replicates_female.npz: $(ARTIFACTS)/sex_models_metrics.json \
                                     src/models/intervals.py src/models/replicates.py
 	healthspan-intervals
+
+# Transport reads the dataset directly (it needs the 2021-2023 rows, which the
+# analytic split excludes) rather than any trained artifact.
+$(ARTIFACTS)/transport_metrics.json: $(DATA) $(FEATURES) src/models/transport.py \
+                                     src/data/crosswalk.py
+	healthspan-transport
 
 # The card reads every artifact above, so it is last and depends on all of them.
 $(REPORTS)/model_cards/model_cards.md: $(ARTIFACTS)/metrics.json \
