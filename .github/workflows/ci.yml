@@ -174,8 +174,8 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          from app.backend.artifacts import RUNTIME_FILES
-          for rel in RUNTIME_FILES:
+          from app.backend.artifacts import SHIPPED_FILES
+          for rel in SHIPPED_FILES:
               path = Path(rel)
               path.parent.mkdir(parents=True, exist_ok=True)
               if not path.exists():
@@ -183,7 +183,7 @@ jobs:
               print("stand-in:", rel)
           PY
 
-      - name: Every runtime artifact reaches the image
+      - name: Every shipped artifact reaches the image
         run: |
           # Mirrors the artifact-bearing COPY lines in the real Dockerfile.
           printf 'FROM busybox\nCOPY artifacts/ /probe/artifacts/\nCOPY reports/ /probe/reports/\n' \
@@ -192,7 +192,7 @@ jobs:
           docker run --rm healthspan-probe find /probe -type f \
             | sed 's|^/probe/||' | sort > present.txt
           python3 -c \
-            "from app.backend.artifacts import RUNTIME_FILES; print('\n'.join(sorted(RUNTIME_FILES)))" \
+            "from app.backend.artifacts import SHIPPED_FILES; print('\n'.join(sorted(SHIPPED_FILES)))" \
             > required.txt
           missing=$(comm -23 required.txt present.txt)
           if [ -n "$missing" ]; then
@@ -201,4 +201,4 @@ jobs:
             echo "Add a '!' exception for each, or narrow the pattern that matched it."
             exit 1
           fi
-          echo "all $(wc -l < required.txt) runtime artifacts reach the image"
+          echo "all $(wc -l < required.txt) shipped artifacts reach the image"

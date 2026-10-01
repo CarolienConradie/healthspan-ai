@@ -59,6 +59,20 @@ export function missRatio(flagged: number, found: number): string {
   return `${perTruePositive - 1} in every ${perTruePositive}`;
 }
 
+/**
+ * Whether this response carries a design-based interval.
+ *
+ * The bounds are optional: a deployment without the replicate artifacts still
+ * serves a probability (see app/backend/artifacts.OPTIONAL_FILES), so the page
+ * has to render both cases. Narrowing here rather than at each use keeps the
+ * nullable fields from leaking into the arithmetic.
+ */
+export function hasInterval(
+  result: PredictResponse,
+): result is PredictResponse & { probability_lo: number; probability_hi: number } {
+  return result.probability_lo != null && result.probability_hi != null;
+}
+
 function PercentileBar({ percentile }: { percentile: number }) {
   const clamped = Math.max(0, Math.min(100, percentile));
   return (
@@ -347,6 +361,8 @@ export default function Predict() {
                 Result ready. This profile scores {result.percentile.toFixed(0)}
                 % higher than the survey group used to test the model, at a
                 modelled likelihood of {(result.probability * 100).toFixed(1)}%
+                {hasInterval(result) &&
+                  `, with a design-based range of ${(result.probability_lo * 100).toFixed(1)} to ${(result.probability_hi * 100).toFixed(1)} percent,`}{" "}
                 against a median of {(result.population_median * 100).toFixed(1)}
                 % for the same sex. This describes a profile you built, not an
                 assessment of a person.
@@ -372,6 +388,13 @@ export default function Predict() {
                   The model puts this profile at{" "}
                   <span className="font-mono">
                     {(result.probability * 100).toFixed(1)}%
+                    {hasInterval(result) && (
+                      <>
+                        {" "}
+                        ({(result.probability_lo * 100).toFixed(1)}–
+                        {(result.probability_hi * 100).toFixed(1)}%)
+                      </>
+                    )}
                   </span>
                   , against a median of{" "}
                   <span className="font-mono">
@@ -381,6 +404,16 @@ export default function Predict() {
                   which is why the comparison with real respondents is shown
                   rather than the number by itself.
                 </p>
+                {hasInterval(result) && (
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                    <span className="font-semibold">
+                      Why there is a range.
+                    </span>{" "}
+                    {result.interval_meaning} The bounds come from refitting the
+                    model on {result.interval_replicates} resamples of the
+                    survey's own sampling units.
+                  </p>
+                )}
               </div>
 
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">

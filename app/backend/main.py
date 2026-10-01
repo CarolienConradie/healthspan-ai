@@ -227,6 +227,10 @@ def predict(profile: ProfileInput) -> PredictResponse:
         threshold = inference.screening_threshold(sex, inference.model_key())
         percentile = inference.percentile_of(probability, sex)
         flagged, found = inference.screening_cost(sex, inference.model_key())
+        # Optional: absent replicate artifacts cost the interval, not the
+        # response. Kept inside the guard anyway so a half-written artifact
+        # degrades the same way everything else here does.
+        interval = inference.predict_interval(profile)
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=503,
@@ -250,6 +254,11 @@ def predict(profile: ProfileInput) -> PredictResponse:
         screening_threshold=threshold,
         flagged_per_1000=flagged,
         found_per_1000=found,
+        probability_lo=interval["lo"] if interval else None,
+        probability_hi=interval["hi"] if interval else None,
+        interval_method=interval["method"] if interval else None,
+        interval_replicates=interval["replicates"] if interval else None,
+        interval_meaning=inference.INTERVAL_MEANING if interval else None,
     )
 
 

@@ -34,6 +34,14 @@ DISCLAIMER = (
     "depressive symptoms from population-level survey data, not a diagnosis or "
     "medical advice. Predictions use a model trained on the respondent's sex."
 )
+# Served alongside every interval. The distinction it draws is the one readers
+# get wrong: this is uncertainty about the *model*, not about the person. An
+# interval of 12-16% says the population rate for people answering this way is
+# 12-16%; it says nothing about which side of it any individual falls.
+INTERVAL_MEANING = (
+    "How much this estimate would move if the survey had sampled different "
+    "communities — not a range for an individual's own risk, which is far wider."
+)
 _PA_DOMAINS = [
     "vigorous_work",
     "moderate_work",
@@ -229,6 +237,51 @@ def predict(
     frame = profile_to_frame(p)
     pipe, source = load_pipeline(_sex(p), model_key())
     return float(pipe.predict_proba(frame)[0, 1]), source
+
+
+@lru_cache(maxsize=2)
+def _load_replicates(sex: str, version: tuple):
+    """Replicate coefficient sets for the design-based interval, if built.
+
+    Cached on the same artifact-mtime key as the models, so a retrain that
+    rewrites the replicates invalidates this too. Returns None when the
+    artifacts are absent — the probability is still served, just without an
+    interval (see app/backend/artifacts.OPTIONAL_FILES).
+    """
+    from src.models.intervals import load
+
+    return load(sex.capitalize())
+
+
+def predict_interval(p: ProfileInput) -> dict | None:
+    """Design-based interval for this profile, or None when unavailable.
+
+    The replicate fits are stored as raw coefficients rather than models, so the
+    profile is pushed through the deployed preprocessor here and scored against
+    every replicate at once.
+    """
+    sex = _sex(p)
+    loaded = _load_replicates(sex, model_key())
+    if loaded is None:
+        return None
+
+    models, meta = loaded
+    pipe, _ = _load_raw_logistic(sex, model_key())
+    transformed = pipe.named_steps["pre"].transform(profile_to_frame(p))
+    row = transformed.toarray() if hasattr(transformed, "toarray") else np.asarray(
+        transformed
+    )
+
+    from src.models.intervals import interval_for
+
+    probability, _ = predict(p)
+    lo, hi = interval_for(models, row[0], probability)
+    return {
+        "lo": lo,
+        "hi": hi,
+        "method": meta["method"],
+        "replicates": meta["n_replicates"],
+    }
 
 
 @lru_cache(maxsize=2)

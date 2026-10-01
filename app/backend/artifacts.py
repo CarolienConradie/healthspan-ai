@@ -45,3 +45,25 @@ MODEL_FILES: tuple[str, ...] = (
 )
 
 RUNTIME_FILES: tuple[str, ...] = REPORT_FILES + EXPLAINABILITY_FILES + MODEL_FILES
+
+# Files the API uses when present and does without when absent.
+#
+# The replicate fits behind the prediction interval (src/models/intervals.py)
+# are genuinely optional: /api/predict returns a probability either way, and
+# only the interval disappears. Listing them in RUNTIME_FILES would make a
+# deployment without them report ready:false, which would be a lie — the API is
+# ready, it is just less informative. But they still have to survive the Docker
+# build context, or the hosted API would quietly serve bare probabilities while
+# every local run showed intervals. That is the same class of failure the
+# runtime registry was written for, so CI checks these too; they are simply
+# exempt from the readiness gate.
+OPTIONAL_FILES: tuple[str, ...] = (
+    "artifacts/models/replicates_female.npz",
+    "artifacts/models/replicates_male.npz",
+    "artifacts/models/replicates_female_meta.json",
+    "artifacts/models/replicates_male_meta.json",
+)
+
+# What the image must carry: everything the runtime needs, plus everything it
+# can use. CI compares this against the real build context.
+SHIPPED_FILES: tuple[str, ...] = RUNTIME_FILES + OPTIONAL_FILES

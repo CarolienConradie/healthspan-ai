@@ -41,6 +41,9 @@ from src.utils.config import get_config
 RANDOM_STATE = 42
 TEST_SIZE = 0.2
 
+# NHANES design columns: the variance stratum and the masked PSU within it.
+DESIGN_COLUMNS = ["survey_strata", "survey_psu"]
+
 # Cycles held out by the temporal split. 2017-2020 is the most recent analytic
 # cycle (the pre-pandemic file); everything earlier is training data.
 TEMPORAL_TEST_CYCLES = ("2017-2020",)
@@ -62,6 +65,21 @@ class Split:
     strategy: str
     cycle: pd.Series
     weight: pd.Series
+    # Stratum and PSU per row. These are deliberately excluded from the feature
+    # matrix, but they are part of how the sample was drawn, so anything that
+    # wants design-based variance (see src/models/replicates.py) needs them and
+    # cannot recover them from X. Optional so a synthetic Split can omit them;
+    # ``design_frame`` raises a usable error rather than a KeyError when it does.
+    design: pd.DataFrame | None = None
+
+    @property
+    def design_frame(self) -> pd.DataFrame:
+        if self.design is None:
+            raise ValueError(
+                "This Split carries no survey design columns, so design-based "
+                "variance cannot be computed from it. Build it with make_split()."
+            )
+        return self.design
 
     @property
     def X_train(self) -> pd.DataFrame:
@@ -104,6 +122,7 @@ class Split:
             strategy=self.strategy,
             cycle=self.cycle.loc[rows],
             weight=self.weight.loc[rows],
+            design=None if self.design is None else self.design.loc[rows],
         )
 
     def summary(self) -> dict:
@@ -117,7 +136,9 @@ class Split:
         }
 
 
-def load_analytic_frame() -> tuple[pd.DataFrame, pd.Series, pd.Series, pd.Series]:
+def load_analytic_frame() -> tuple[
+    pd.DataFrame, pd.Series, pd.Series, pd.Series, pd.DataFrame
+]:
     """Features, target, cycle and survey weight for complete-case outcomes.
 
     The survey weight is the pooled MEC weight (already scaled by each cycle's
@@ -134,7 +155,8 @@ def load_analytic_frame() -> tuple[pd.DataFrame, pd.Series, pd.Series, pd.Series
     weight = complete["sample_weight"].astype(float)
     # A non-positive or missing weight cannot contribute to a weighted estimate.
     weight = weight.where(weight.gt(0), other=float("nan"))
-    return X, y, complete["cycle"], weight
+    design = complete[DESIGN_COLUMNS].copy()
+    return X, y, complete["cycle"], weight, design
 
 
 VALID_STRATEGIES = ("random", "temporal")
@@ -152,7 +174,7 @@ def make_split(strategy: str = "random") -> Split:
             f"Unknown split strategy: {strategy!r}. Expected one of {VALID_STRATEGIES}."
         )
 
-    X, y, cycle, weight = load_analytic_frame()
+    X, y, cycle, weight, design = load_analytic_frame()
 
     if strategy == "random":
         train_idx, test_idx = train_test_split(
@@ -170,4 +192,5 @@ def make_split(strategy: str = "random") -> Split:
         strategy=strategy,
         cycle=cycle,
         weight=weight,
+        design=design,
     )

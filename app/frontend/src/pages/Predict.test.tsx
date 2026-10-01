@@ -1,7 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import Predict, { featureLabel, formatAnswer, missRatio } from "./Predict";
+import Predict, {
+  featureLabel,
+  formatAnswer,
+  hasInterval,
+  missRatio,
+} from "./Predict";
 import type { PredictResponse } from "../lib/types";
 
 const RESULT: PredictResponse = {
@@ -13,6 +18,12 @@ const RESULT: PredictResponse = {
   screening_threshold: 0.0774,
   flagged_per_1000: 374,
   found_per_1000: 80,
+  probability_lo: 0.0891,
+  probability_hi: 0.1687,
+  interval_method: "rao-wu-rescaled-bootstrap",
+  interval_replicates: 200,
+  interval_meaning:
+    "How much this estimate would move if the survey had sampled different communities — not a range for an individual's own risk, which is far wider.",
   explanation: [
     { feature: "told_trouble_sleeping", value: "Yes", contribution: 0.91 },
     { feature: "poverty_income_ratio", value: 1.2, contribution: 0.34 },
@@ -94,7 +105,11 @@ describe("the result", () => {
     render(<Predict />);
     await runModel();
     await waitFor(() => expect(screen.getByText("87%")).toBeInTheDocument());
-    expect(screen.getByText("12.3%")).toBeInTheDocument();
+    // The probability now shares its element with the design-based interval,
+    // so match the content of that node rather than requiring it to stand alone.
+    expect(
+      screen.getByText((_, node) => node?.textContent === "12.3% (8.9–16.9%)"),
+    ).toBeTruthy();
     expect(screen.getByText("6.3%")).toBeInTheDocument();
   });
 
@@ -193,5 +208,71 @@ describe("missRatio", () => {
   it("degrades rather than dividing by zero", () => {
     expect(missRatio(0, 0)).toBe("most");
     expect(missRatio(100, 100)).toBe("most");
+  });
+});
+
+describe("the design-based interval", () => {
+  it("shows the range beside the probability", async () => {
+    render(<Predict />);
+    await runModel();
+    await waitFor(() =>
+      expect(screen.getByText(/8\.9–16\.9%/)).toBeInTheDocument(),
+    );
+  });
+
+  it("says the range is about the model, not the person", async () => {
+    // The distinction readers get wrong. If this text is ever dropped, the page
+    // starts implying a personal risk range, which the ethics document forbids.
+    render(<Predict />);
+    await runModel();
+    await waitFor(() =>
+      expect(
+        screen.getByText(/not a range for an individual's own risk/),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("says how many resamples the bounds came from", async () => {
+    render(<Predict />);
+    await runModel();
+    await waitFor(() =>
+      expect(screen.getByText(/200 resamples/)).toBeInTheDocument(),
+    );
+  });
+
+  it("renders the probability normally when no interval is served", async () => {
+    // A deployment without the replicate artifacts still answers; the page must
+    // degrade to a bare probability rather than printing "null" or NaN.
+    mockApi({
+      probability_lo: null,
+      probability_hi: null,
+      interval_method: null,
+      interval_replicates: null,
+      interval_meaning: null,
+    });
+    render(<Predict />);
+    await runModel();
+
+    await waitFor(() => expect(screen.getAllByText(/12\.3%/).length).toBeGreaterThan(0));
+    expect(screen.queryByText(/null/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Why there is a range/)).not.toBeInTheDocument();
+  });
+});
+
+describe("hasInterval", () => {
+  it("is false when either bound is missing", () => {
+    expect(hasInterval({ ...RESULT, probability_lo: null })).toBe(false);
+    expect(hasInterval({ ...RESULT, probability_hi: null })).toBe(false);
+  });
+
+  it("is true when both bounds are present", () => {
+    expect(hasInterval(RESULT)).toBe(true);
+  });
+
+  it("treats a zero lower bound as present, not missing", () => {
+    // 0 is falsy; a `!result.probability_lo` check would drop a legitimate
+    // interval that starts at zero.
+    expect(hasInterval({ ...RESULT, probability_lo: 0 })).toBe(true);
   });
 });
