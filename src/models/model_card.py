@@ -40,6 +40,7 @@ def build() -> str:
     metrics = _load("metrics.json")
     sex_metrics = _load("sex_models_metrics.json")
     temporal = _load("temporal_metrics.json")
+    transport = _load("transport_metrics.json")
     train_summary = _load("train_summary.json")
     calibrated = _load("calibrated_metrics.json")
     gap = _load("fairness_gap.json")
@@ -165,6 +166,59 @@ def build() -> str:
         add("The random-split figures are therefore optimistic as an estimate of")
         add("real-world deployment performance, and the temporal numbers are the")
         add("honest ones to quote.")
+        add("")
+
+    if transport:
+        base = transport["without_sleep_crosswalk"]
+        alt = transport["with_sleep_crosswalk"]
+        conclusion = transport["conclusion"]
+        add("### Transport to 2021–2023")
+        add("")
+        add("The post-pandemic cycle redesigned its sleep and physical-activity")
+        add(f"questionnaires, so {len(base['dropped_features'])} of the model's")
+        add(f"{base['n_features_full']} features do not exist in it — including")
+        add("`told_trouble_sleeping`, the strongest adjusted association in both")
+        add("sexes. A model that can be scored on 2021–2023 is therefore a weaker")
+        add("model, and running it against that cycle alone measures two things at")
+        add("once. Scoring the *same* reduced model on both periods separates them:")
+        add("")
+        add("| | ROC-AUC [95% CI] | n | Prevalence |")
+        add("|---|---|---|---|")
+        for label, key in (
+            ("Full model, 2017–2020", "full_model_on_2017_2020"),
+            ("Reduced model, 2017–2020", "reduced_model_on_2017_2020"),
+            ("Reduced model, 2021–2023", "reduced_model_on_2021_2023"),
+        ):
+            block = base[key]
+            add(f"| {label} | {_ci(block['roc_auc'])} | {block['n']:,} | "
+                f"{block['positive_rate']:.1%} |")
+        add("")
+        add(f"- Cost of losing those features: **{base['cost_of_losing_features']:+.3f}** AUC.")
+        ci = base["transport_drop_ci"]
+        add(f"- Change between periods: **{base['transport_drop_2021_2023']:+.3f}** "
+            f"[{ci['lo']:+.3f}, {ci['hi']:+.3f}].")
+        add("")
+        naive = (
+            base["full_model_on_2017_2020"]["roc_auc"]["point"]
+            - base["reduced_model_on_2021_2023"]["roc_auc"]["point"]
+        )
+        add(f"Reported naively, the drop would be {naive:+.3f} and would read as")
+        add("post-pandemic degradation. Most of it is the missing questionnaire.")
+        add("")
+        add(f"**Conclusion.** {conclusion['statement']} Weighted prevalence of")
+        add(f"elevated symptoms rose from {conclusion['prevalence_change']['from']:.1%}")
+        add(f"to {conclusion['prevalence_change']['to']:.1%} between the two periods.")
+        add("")
+        add("The sleep crosswalk is an assumption, not a fact: SLD010H asked usual")
+        add("hours directly, the redesigned SLD012 derives them from bed and wake")
+        shift = transport["sleep_instrument"]
+        add(f"times, and the means differ by {shift['shift_hours']:+} hours "
+            f"({shift['mean_hours_2005_2020']} → {shift['mean_hours_2021_2023']}).")
+        add("Every number above is therefore computed both ways; with the sleep")
+        add(f"crosswalk the between-period change is {alt['transport_drop_2021_2023']:+.3f} "
+            f"[{alt['transport_drop_ci']['lo']:+.3f}, {alt['transport_drop_ci']['hi']:+.3f}].")
+        add("The two do not agree on whether there is a change at all, which is")
+        add("why none is claimed.")
         add("")
 
     if sex_metrics:

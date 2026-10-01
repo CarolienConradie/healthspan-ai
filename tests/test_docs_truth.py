@@ -319,3 +319,53 @@ def test_no_document_still_says_replicate_variance_is_missing():
         # The ethics document may describe the retraction, but must not assert it.
         asserted = retracted in text and "previously listed here as not implemented" not in text
         assert not asserted, f"{name} still claims replicate variance is missing"
+
+
+# --------------------------------------------------------------- transport
+
+def _transport() -> dict:
+    path = REPO_ROOT / "artifacts" / "models" / "transport_metrics.json"
+    if not path.is_file():
+        pytest.skip("transport metrics not built; run `healthspan-transport`")
+    return json.loads(path.read_text())
+
+
+def test_readme_transport_numbers_match_the_artifact():
+    base = _transport()["without_sleep_crosswalk"]
+
+    assert _readme_has(f"{base['cost_of_losing_features']:.3f} is the cost")
+    assert _readme_has(f"{base['transport_drop_2021_2023']:.3f} is the change")
+    for key in ("full_model_on_2017_2020", "reduced_model_on_2017_2020",
+                "reduced_model_on_2021_2023"):
+        auc = base[key]["roc_auc"]["point"]
+        assert _readme_has(f"{auc:.3f}"), f"README missing {key} AUC {auc:.3f}"
+
+
+def test_readme_does_not_claim_a_change_the_data_does_not_establish():
+    """The headline restraint. If the evidence ever firms up, this must be
+    revisited deliberately rather than by the prose drifting."""
+    transport = _transport()
+    established = transport["conclusion"]["discrimination_change_established"]
+
+    if not established:
+        assert _readme_has("no change in discrimination is claimed"), (
+            "the artifact does not establish a change, so the README must say so"
+        )
+    else:
+        assert not _readme_has("no change in discrimination is claimed"), (
+            "the artifact now establishes a change; the README still denies it"
+        )
+
+
+def test_readme_quotes_the_prevalence_shift():
+    change = _transport()["conclusion"]["prevalence_change"]
+    assert _readme_has(f"{change['from']:.1%} → {change['to']:.1%}")
+
+
+def test_the_naive_drop_is_quoted_as_the_thing_being_avoided():
+    base = _transport()["without_sleep_crosswalk"]
+    naive = (
+        base["full_model_on_2017_2020"]["roc_auc"]["point"]
+        - base["reduced_model_on_2021_2023"]["roc_auc"]["point"]
+    )
+    assert _readme_has(f"{naive:.3f} AUC drop")
