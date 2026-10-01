@@ -255,3 +255,67 @@ def test_no_document_still_claims_the_brier_calibration_gradient():
             ("Fairness.tsx", fairness_page),
         ):
             assert claim not in text, f"{name} still asserts the retracted claim: {claim!r}"
+
+
+# ------------------------------------------- design-based variance methods
+
+def test_readme_quotes_both_variance_estimates_from_the_artifact():
+    """The agreement between Taylor and Rao-Wu is the claim; pin both sides."""
+    summary = json.loads((EDA / "eda_summary.json").read_text())
+    if "replicate_se" not in summary:
+        pytest.skip("replicate variance not present; run `healthspan-eda`")
+
+    assert _readme_has(
+        f"SE {summary['design_se']:.3f} vs {summary['replicate_se']:.3f}"
+    ), "README must quote both standard errors as computed"
+
+    low, high = summary["replicate_ci"]
+    assert _readme_has(f"{low:.2f}–{high:.2f}"), (
+        f"README must quote the replicate CI {low:.2f}-{high:.2f}"
+    )
+    assert _readme_has(f"{summary['variance_methods_agree_within_pct']}%"), (
+        "README must quote the agreement between the two methods"
+    )
+
+
+def test_the_two_variance_methods_actually_agree():
+    """The README calls the agreement a validation. If it stops holding, say so.
+
+    Two independent approximations landing within a few percent is evidence
+    neither is wrong. A drift past 25% would mean one of them is, and the prose
+    claiming they agree would have to go rather than quietly becoming false.
+    """
+    summary = json.loads((EDA / "eda_summary.json").read_text())
+    if "replicate_se" not in summary:
+        pytest.skip("replicate variance not present; run `healthspan-eda`")
+
+    assert summary["variance_methods_agree_within_pct"] < 25.0, (
+        "Taylor and Rao-Wu standard errors have diverged "
+        f"({summary['variance_methods_agree_within_pct']}%); the documented "
+        "agreement is no longer true"
+    )
+
+
+def test_design_effect_decomposition_is_quoted_correctly():
+    summary = json.loads((EDA / "eda_summary.json").read_text())
+    if "design_effect_components" not in summary:
+        pytest.skip("replicate variance not present; run `healthspan-eda`")
+
+    parts = summary["design_effect_components"]
+    assert _readme_has(f"{parts['weighting']:.2f} from unequal weighting")
+    assert _readme_has(f"{parts['clustering']:.2f} from clustering")
+
+
+def test_no_document_still_says_replicate_variance_is_missing():
+    """It was a documented limitation in three files; it is now implemented."""
+    retracted = "Replicate-weight variance is not implemented"
+    card = (REPO_ROOT / "reports" / "model_cards" / "model_cards.md").read_text()
+
+    for name, text in (
+        ("README.md", README),
+        ("docs/ethics.md", ETHICS),
+        ("model_cards.md", card),
+    ):
+        # The ethics document may describe the retraction, but must not assert it.
+        asserted = retracted in text and "previously listed here as not implemented" not in text
+        assert not asserted, f"{name} still claims replicate variance is missing"

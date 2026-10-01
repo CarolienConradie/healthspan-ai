@@ -619,3 +619,60 @@ def test_model_source_covers_the_explainer_not_just_the_estimator(
 
     monkeypatch.delenv("ARTIFACTS_DIR")
     _reload_backend()
+
+
+# ------------------------------------------------- design-based intervals
+
+def test_predict_serves_an_interval_when_the_replicates_exist(client):
+    """The probability must not travel alone when the artifacts allow better."""
+    from src.models.intervals import load
+
+    if load("Female") is None:
+        pytest.skip("replicate artifacts not built — run `healthspan-intervals`")
+
+    body = client.post("/api/predict", json={"sex": "Female", "age_years": 45}).json()
+
+    assert body["probability_lo"] is not None
+    assert body["probability_hi"] is not None
+    assert body["probability_lo"] <= body["probability"] <= body["probability_hi"]
+    assert body["interval_method"] == "rao-wu-rescaled-bootstrap"
+    assert body["interval_replicates"] > 0
+
+
+def test_the_served_interval_describes_the_model_not_the_person(client):
+    """The ethics document forbids presenting this as an individual's range."""
+    from src.models.intervals import load
+
+    if load("Female") is None:
+        pytest.skip("replicate artifacts not built — run `healthspan-intervals`")
+
+    body = client.post("/api/predict", json={"sex": "Female", "age_years": 45}).json()
+    assert "not a range for an individual" in body["interval_meaning"]
+
+
+def test_predict_still_answers_without_the_replicate_artifacts(client, monkeypatch):
+    """They are optional: losing them costs the interval, not the response."""
+    from app.backend import inference
+
+    monkeypatch.setattr(inference, "predict_interval", lambda profile: None)
+    response = client.post("/api/predict", json={"sex": "Male", "age_years": 50})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["probability"] > 0
+    assert body["probability_lo"] is None
+    assert body["interval_method"] is None
+
+
+def test_readiness_does_not_require_the_optional_interval_artifacts():
+    """A deployment without them is ready — less informative, but ready.
+
+    Listing them in RUNTIME_FILES would make /api/ready report false for an API
+    that answers every route correctly.
+    """
+    from app.backend.artifacts import OPTIONAL_FILES, RUNTIME_FILES, SHIPPED_FILES
+
+    assert not set(OPTIONAL_FILES) & set(RUNTIME_FILES)
+    # But they must still be guaranteed to reach the image.
+    assert set(OPTIONAL_FILES) <= set(SHIPPED_FILES)
+    assert set(RUNTIME_FILES) <= set(SHIPPED_FILES)

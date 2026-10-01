@@ -7,6 +7,16 @@ Explainable ML platform for sleep, lifestyle and depressive symptoms, built on p
 
 [Model card](reports/model_cards/model_cards.md) · [Analysis notebook](notebooks/01_exploratory_analysis.ipynb) · [Research report](reports/research_report/eda_statistics_findings.md) · [Ethics](docs/ethics.md)
 
+> **Status: work in progress — and a personal passion project.** This is research
+> I do in my own time, outside of client work, and it is ongoing rather than
+> finished. The pipeline is reproducible and the committed numbers are checked
+> against their artifacts by the test suite, but the model is still being
+> extended, and the cohort is US-only.
+>
+> It is one of several projects I work on. The rest stay private while they are
+> in flight — I am happy to walk through any of them, or share read-only access,
+> on request.
+
 ---
 
 A full data-science pipeline — raw survey files to a served, explainable API —
@@ -29,7 +39,7 @@ diagnosis.**
 | **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, and a temporal holdout against an unseen survey wave |
 | **Sensitivity analysis** | E-values quantifying how strong unmeasured confounding would need to be, and multiple imputation showing the results survive the dropped respondents |
 | **Treatment access** | Prescription records linked to symptom status, showing who with elevated symptoms actually receives treatment |
-| **Communicating uncertainty** | Factors ranked by effect size *with their fragility attached*, so the associations that would collapse under weak confounding are as visible as the ones that hold |
+| **Communicating uncertainty** | Factors ranked by effect size *with their fragility attached*, so the associations that would collapse under weak confounding are as visible as the ones that hold. Every served prediction carries a design-based interval from the same replicate machinery |
 | **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
 | **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
 | **Fairness** | Subgroup performance across 34 strata, measured **at the cut-off the model actually ships** — which exposed a 0.46 sensitivity gap by income that threshold-free metrics had hidden, and showed the previously published calibration gradient to be largely a Brier artifact |
@@ -154,7 +164,24 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Build the data (optional — artefacts already generated)
+### 2. Rebuild everything, or just what went stale
+
+```bash
+make -n all     # print the dependency graph without running it
+make all        # rebuild only what is out of date
+make check      # lint + backend tests + frontend tests + build
+```
+
+The pipeline is a DAG of real file targets, so editing one config or module
+rebuilds exactly the stages downstream of it rather than all fifteen. Staleness
+is by timestamp, so a comment-only edit still marks its outputs out of date —
+conservative by design; `make -n all` shows what an edit invalidated before you
+spend the time. The full build needs the ~300 MB NHANES download, so it is a
+local target; CI runs `make check`.
+
+The individual stages, if you would rather drive them yourself:
+
+### 2b. Build the data (optional — artefacts already generated)
 
 ```bash
 healthspan-build          # download + validate + clean + merge all cycles
@@ -174,6 +201,7 @@ healthspan-sex-models  # sex-specific calibrated models (deployed)
 healthspan-explain     # SHAP global + local
 healthspan-fairness    # subgroup performance
 healthspan-temporal    # train 2005-2016, test on the unseen 2017-2020 wave
+healthspan-intervals   # Rao-Wu replicate refits behind the prediction interval
 healthspan-model-card  # regenerate the model card from the artifacts
 ```
 
@@ -254,13 +282,15 @@ models returns an actionable 503 rather than a stack trace.
 ## Limitations
 
 - Cross-sectional, self-reported NHANES data — associations, not causation.
-- Standard errors are design-based (Taylor linearization on the PSU/strata
-  design; regression errors clustered on the PSU). Replicate-weight variance is
-  not implemented, and the design effect of ~2.6 means naive intervals would be
-  about 26% too narrow. The headline prevalence and regression CIs are
-  design-based; the grouped Explorer and findings tables report naive weighted
-  intervals (no PSU/strata adjustment), so those subset CIs are slightly too
-  narrow.
+- Standard errors are design-based two ways: Taylor linearization on the
+  PSU/strata design (regression errors clustered on the PSU) and a Rao–Wu
+  rescaled bootstrap over 200 replicate samples of the PSUs. The two agree to
+  within 5.3% on the headline prevalence (SE 0.224 vs 0.212, CI 7.34–8.23 vs
+  7.37–8.20), which is the point of computing both. The design effect of ~2.6
+  means naive intervals would be about 26% too narrow; the replicate estimate
+  decomposes it into 1.86 from unequal weighting and 1.25 from clustering. The
+  grouped Explorer and findings tables still report naive weighted intervals
+  (no PSU/strata adjustment), so those subset CIs are slightly too narrow.
 - PHQ-9 ≥ 10 indicates elevated symptoms, not a clinical diagnosis.
 - Class imbalance (8.9% positive) caps PR-AUC and PPV at any useful sensitivity.
 - **Detection depends on income.** At the deployed cut-off, sensitivity for

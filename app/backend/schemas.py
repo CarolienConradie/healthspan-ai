@@ -137,6 +137,20 @@ class ExplanationItem(BaseModel):
 
 class PredictResponse(BaseModel):
     probability: float
+    # Design-based uncertainty in the fitted model: how differently this profile
+    # would have been scored had NHANES drawn a different sample of PSUs. None
+    # when the replicate artifacts are absent, because the probability is still
+    # worth serving without them — see app/backend/artifacts.OPTIONAL_FILES.
+    #
+    # This is *not* an interval for an individual outcome. Two people with
+    # identical answers can differ, and that variation dwarfs this. The field
+    # names and `interval_meaning` are deliberately explicit so a client cannot
+    # render it as a personal risk range without ignoring the label.
+    probability_lo: float | None = None
+    probability_hi: float | None = None
+    interval_method: str | None = None
+    interval_replicates: int | None = None
+    interval_meaning: str | None = None
     # Which estimator produced the probability: the sex-specific calibrated
     # model, or the pooled model when the per-sex artifact is missing
     # (inference.load_pipeline falls back rather than failing). Kept on the

@@ -27,6 +27,7 @@ from src.analysis.eda import (
 )
 from src.analysis.survey import taylor_proportion
 from src.data.files import processed_dataset
+from src.models.replicates import replicate_prevalence
 from src.utils.config import get_config
 from src.utils.logging import get_logger
 from src.utils.paths import figures_dir, reports_dir
@@ -87,6 +88,14 @@ def main() -> None:
     # which ignores the clustering and reports an interval that is too narrow —
     # about 26% too narrow here, at a design effect of ~2.6.
     design = taylor_proportion(binned, OUTCOME)
+
+    # A second, independent variance estimate. Taylor linearization and the
+    # Rao-Wu rescaled bootstrap make different approximations, so agreement
+    # between them is evidence that neither is wrong — and this project could
+    # not previously offer it, because replicate-weight variance was the one
+    # documented gap in its survey methodology.
+    replicate = replicate_prevalence(binned, OUTCOME)
+
     design_by_sex = {
         sex: taylor_proportion(binned[binned["sex"] == sex], OUTCOME)
         for sex in ("Female", "Male")
@@ -107,6 +116,21 @@ def main() -> None:
         ],
         "design_effect": round(float(design.design_effect), 2),
         "design_se": round(float(design.se), 4),
+        "replicate_ci": [
+            round(replicate["lo"] * 100, 2),
+            round(replicate["hi"] * 100, 2),
+        ],
+        "replicate_se": round(replicate["se"] * 100, 4),
+        "replicate_design_effect": round(replicate["design_effect"], 2),
+        "replicate_n": replicate["n_replicates"],
+        "replicate_method": "rao-wu-rescaled-bootstrap",
+        # How far the two independent variance estimates sit apart, as a share
+        # of the Taylor standard error. Quoted in the README, so it is computed
+        # once here rather than by hand.
+        "variance_methods_agree_within_pct": round(
+            100 * abs(replicate["se"] * 100 - float(design.se)) / float(design.se), 1
+        ),
+        "design_effect_components": replicate["components"],
         "singleton_strata": int(design.singleton_strata),
         "prevalence_ci_female": [
             round(float(design_by_sex["Female"].ci_low), 2),

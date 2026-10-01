@@ -141,6 +141,20 @@ export interface PredictResponse {
   flagged_per_1000: number;
   /** How many of those flagged actually have elevated symptoms. */
   found_per_1000: number;
+  /**
+   * Design-based interval on the estimate, from Rao-Wu replicate weights.
+   * Null when the replicate artifacts are absent — the probability is still
+   * served without them.
+   *
+   * This is uncertainty about the *model* under the survey's sampling design,
+   * not a range for an individual's outcome. `interval_meaning` carries the
+   * API's own wording for that distinction and should be shown with it.
+   */
+  probability_lo: number | null;
+  probability_hi: number | null;
+  interval_method: string | null;
+  interval_replicates: number | null;
+  interval_meaning: string | null;
 }
 
 export interface ResearchFigure {
