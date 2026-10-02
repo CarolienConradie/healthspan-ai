@@ -30,6 +30,55 @@ surfaces in the Explorer (see the data-integrity note below).
 **Research and education only. This is not medical advice and never outputs a
 diagnosis.**
 
+## Highlights
+
+Four things here that most portfolio ML projects do not do. Every number below
+is read from a committed artifact by `tests/test_docs_truth.py`, which fails if
+the prose and the pipeline disagree.
+
+**1 · The fairness report measures the model that actually ships — and that
+retracted a published finding.** Subgroup performance was scored on ROC-AUC,
+PR-AUC and Brier, all threshold-free, while the product ships a screening
+cut-off. Two consequences. Brier is bounded by the base rate, so ranking
+subgroups by it largely recovers the prevalence ordering: the previously
+published "calibration is worse for low-income respondents" was mostly an
+artifact, and calibration-in-the-large is flat across income for women (O/E
+0.98–1.12) against a Brier that falls monotonically 0.132 → 0.041. And the
+disparity that *is* real was invisible — at the deployed cut-off, sensitivity
+for women runs **0.92 [0.86–0.96] below the poverty line to 0.45 [0.27–0.68] at
+PIR ≥ 4.0**, with flag rates of 68% and 16%. The intervals do not overlap. No
+single threshold removes it; equalising sensitivity requires unequal cut-offs.
+The retraction is written into the model card, the ethics document and the UI,
+with a test that fails if the old claim returns.
+
+**2 · Two independent variance estimators, and they agree.** A Rao–Wu rescaled
+bootstrap over the PSUs closes a limitation this project had been documenting
+("replicate-weight variance is not implemented") and cross-checks the existing
+Taylor linearization: **SE 0.2238 vs 0.2120, CI 7.34–8.23 vs 7.37–8.20, 5.3%
+apart**. It also splits the design effect of 2.6 into 1.86 from unequal
+weighting and 1.25 from clustering. The same 200 replicate refits per sex put a
+design-based interval on **every served prediction** — the one number a reader
+looks at, which previously travelled alone.
+
+**3 · A transport test that declines to claim its own headline.** Ten of the
+model's 36 features do not exist in the 2021–23 cycle, which redesigned its
+sleep and activity questionnaires — including `told_trouble_sleeping`, the
+strongest adjusted association in both sexes. Scored naively the drop is 0.097
+AUC and reads as post-pandemic degradation. Scoring the *same* reduced model on
+both periods separates it: **0.053 is the missing questionnaire** (0.793 →
+0.740) and **0.043 is the period** (0.740 → 0.696) — but that interval is
+[0.000, 0.088], and a defensible alternative crosswalk moves it to [−0.010,
+0.077]. So no change in discrimination is claimed. What did change is
+prevalence: **8.4% → 12.2%**.
+
+**4 · The explorer scores without the API, and that is proved rather than
+asserted.** The served model exports to 19 KB of JSON per sex, so the What-if
+page scores instantly and keeps working while a free-tier API wakes — or if it
+never does. A reimplementation can drift silently, so 460 profiles are scored
+both ways and compared: **max disagreement 1.1e-16**, machine epsilon. Flipping
+the sigmoid sign, ignoring `drop="if_binary"` or imputing with the mean instead
+of the median each fail the build; all three were applied to confirm it.
+
 ## What this project demonstrates
 
 | | |
@@ -270,7 +319,7 @@ NHANES download.
 - `app/frontend` — React + TS + Tailwind SPA (7 pages; three legacy routes redirect).
 - `configs/` — pipeline + variable definitions (cycle gating, recodes,
   cross-cycle reference files).
-- `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [checklist](docs/spec_checklist.md).
+- `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [checklist](docs/spec_checklist.md), [60-second demo](docs/demo.md).
 - `reports/` — figures, model cards, research report.
 - `notebooks/` — narrative EDA notebook (executed, with outputs).
 - `artifacts/` — trained models, metrics, SHAP, MLflow runs (git-ignored).

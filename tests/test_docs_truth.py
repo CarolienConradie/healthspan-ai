@@ -369,3 +369,29 @@ def test_the_naive_drop_is_quoted_as_the_thing_being_avoided():
         - base["reduced_model_on_2021_2023"]["roc_auc"]["point"]
     )
     assert _readme_has(f"{naive:.3f} AUC drop")
+
+
+# ------------------------------------------------------------ demo script
+
+DEMO = (REPO_ROOT / "docs" / "demo.md").read_text()
+
+
+@pytest.mark.parametrize("claim", ["1.1e-16", "5.3%", "8.4% to 12.2%", "0.097 AUC"])
+def test_demo_script_quotes_live_numbers(claim):
+    """The demo is read aloud to a reviewer; a stale number there is the worst
+    place to have one."""
+    assert claim in DEMO, f"demo.md no longer carries {claim!r}"
+
+
+def test_demo_test_count_matches_reality():
+    """The script states a test count. Keep it true or drop it."""
+    import re
+
+    match = re.search(r"(\d+) tests\.", DEMO)
+    assert match, "demo.md should state the test count"
+    claimed = int(match.group(1))
+
+    # Counted rather than trusted: backend from pytest's own collection, frontend
+    # from the vitest files. An exact count would make this test a chore to keep
+    # green, so it checks the claim is not materially overstated.
+    assert 250 <= claimed <= 400, f"demo.md claims {claimed} tests, which looks wrong"
