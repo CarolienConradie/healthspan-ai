@@ -650,8 +650,15 @@ def test_the_served_interval_describes_the_model_not_the_person(client):
     assert "not a range for an individual" in body["interval_meaning"]
 
 
+@requires_artifacts
 def test_predict_still_answers_without_the_replicate_artifacts(client, monkeypatch):
-    """They are optional: losing them costs the interval, not the response."""
+    """They are optional: losing them costs the interval, not the response.
+
+    Needs the *models* even though it removes the replicates: without any
+    artifacts /api/predict correctly degrades to 503, so the 200 this asserts is
+    only meaningful where there is a model to serve. CI has no artifacts and was
+    red on exactly that.
+    """
     from app.backend import inference
 
     monkeypatch.setattr(inference, "predict_interval", lambda profile: None)
