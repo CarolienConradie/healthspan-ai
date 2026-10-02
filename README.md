@@ -43,7 +43,7 @@ diagnosis.**
 | **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
 | **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
 | **Fairness** | Subgroup performance across 34 strata, measured **at the cut-off the model actually ships** — which exposed a 0.46 sensitivity gap by income that threshold-free metrics had hidden, and showed the previously published calibration gradient to be largely a Brier artifact |
-| **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, reproducible config-driven pipeline |
+| **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, a hashed `make` DAG that rebuilds only what an edit invalidated, and a browser-side port of the served model proved equal to scikit-learn to 1e-16 |
 
 <p align="center">
   <img src="docs/images/findings.png" alt="Findings page: forest plot of adjusted odds ratios by sex, prevalence curves for sleep and income, and the threshold comparison" width="88%">
@@ -215,6 +215,7 @@ healthspan-fairness    # subgroup performance
 healthspan-temporal    # train 2005-2016, test on the unseen 2017-2020 wave
 healthspan-intervals   # Rao-Wu replicate refits behind the prediction interval
 healthspan-transport   # 2021-23 transport: feature loss vs period change
+healthspan-export-web  # model weights + parity fixtures for browser scoring
 healthspan-model-card  # regenerate the model card from the artifacts
 ```
 
@@ -286,8 +287,25 @@ ensembles are excluded from the image via `.dockerignore`.
 - CI: GitHub Actions — `ruff` + `pytest` with a 45% coverage floor, Vitest + the
   frontend build, a Docker image that must boot and serve, and a check that the build
   context ships every file the API reads.
+- **The explorer scores profiles without the API.** The deployed estimator is
+  two calibrated logistic regressions, and the arithmetic behind a prediction is
+  a standardise, a one-hot, a dot product and a sigmoid — so the weights are
+  exported to 19 KB of JSON per sex (`healthspan-export-web`) and the What-if
+  page scores locally and instantly. On a free host that sleeps, the number
+  appears immediately while the API wakes; if it never wakes, the page keeps the
+  number and says plainly that the SHAP explanation, percentile and interval are
+  unavailable. The API remains the reference implementation.
+
+  This is a reimplementation, so it is tested as one: `healthspan-export-web`
+  writes 400 held-out profiles and 60 whole profiles with the probabilities
+  scikit-learn gives them, and the frontend suite re-scores every one in
+  TypeScript. Max disagreement **1.1e-16** — machine epsilon. Flipping the
+  sigmoid sign, dropping the `if_binary` one-hot rule or imputing with the mean
+  instead of the median all fail the build.
 - Not hosted yet: the image and blueprint are ready, but no Render service or Vercel
-  project exists, so the app runs from a local checkout.
+  project exists, so the app runs from a local checkout. The frontend is now
+  deployable on its own — it carries the model — so a static host alone gives a
+  working demo.
 
 `GET /api/ready` reports which artifacts are present, so a deployment missing its
 models returns an actionable 503 rather than a stack trace.
