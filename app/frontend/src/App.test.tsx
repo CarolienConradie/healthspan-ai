@@ -70,7 +70,9 @@ describe("legacy routes", () => {
     // Reached from the Models page rather than the top nav.
     renderAt("/fairness");
     expect(
-      screen.getByRole("heading", { name: /fairness \/ subgroup performance/i }),
+      screen.getByRole("heading", {
+        name: /what the shipped screening cut-off does/i,
+      }),
     ).toBeInTheDocument();
   });
 });

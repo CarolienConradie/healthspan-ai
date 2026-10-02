@@ -7,6 +7,16 @@ Explainable ML platform for sleep, lifestyle and depressive symptoms, built on p
 
 [Model card](reports/model_cards/model_cards.md) · [Analysis notebook](notebooks/01_exploratory_analysis.ipynb) · [Research report](reports/research_report/eda_statistics_findings.md) · [Ethics](docs/ethics.md)
 
+> **Status: work in progress — and a personal passion project.** This is research
+> I do in my own time, outside of client work, and it is ongoing rather than
+> finished. The pipeline is reproducible and the committed numbers are checked
+> against their artifacts by the test suite, but the model is still being
+> extended, and the cohort is US-only.
+>
+> It is one of several projects I work on. The rest stay private while they are
+> in flight — I am happy to walk through any of them, or share read-only access,
+> on request.
+
 ---
 
 A full data-science pipeline — raw survey files to a served, explainable API —
@@ -20,20 +30,69 @@ surfaces in the Explorer (see the data-integrity note below).
 **Research and education only. This is not medical advice and never outputs a
 diagnosis.**
 
+## Highlights
+
+Four things here that most portfolio ML projects do not do. Every number below
+is read from a committed artifact by `tests/test_docs_truth.py`, which fails if
+the prose and the pipeline disagree.
+
+**1 · The fairness report measures the model that actually ships — and that
+retracted a published finding.** Subgroup performance was scored on ROC-AUC,
+PR-AUC and Brier, all threshold-free, while the product ships a screening
+cut-off. Two consequences. Brier is bounded by the base rate, so ranking
+subgroups by it largely recovers the prevalence ordering: the previously
+published "calibration is worse for low-income respondents" was mostly an
+artifact, and calibration-in-the-large is flat across income for women (O/E
+0.98–1.12) against a Brier that falls monotonically 0.132 → 0.041. And the
+disparity that *is* real was invisible — at the deployed cut-off, sensitivity
+for women runs **0.92 [0.86–0.96] below the poverty line to 0.45 [0.27–0.68] at
+PIR ≥ 4.0**, with flag rates of 68% and 16%. The intervals do not overlap. No
+single threshold removes it; equalising sensitivity requires unequal cut-offs.
+The retraction is written into the model card, the ethics document and the UI,
+with a test that fails if the old claim returns.
+
+**2 · Two independent variance estimators, and they agree.** A Rao–Wu rescaled
+bootstrap over the PSUs closes a limitation this project had been documenting
+("replicate-weight variance is not implemented") and cross-checks the existing
+Taylor linearization: **SE 0.2238 vs 0.2120, CI 7.34–8.23 vs 7.37–8.20, 5.3%
+apart**. It also splits the design effect of 2.6 into 1.86 from unequal
+weighting and 1.25 from clustering. The same 200 replicate refits per sex put a
+design-based interval on **every served prediction** — the one number a reader
+looks at, which previously travelled alone.
+
+**3 · A transport test that declines to claim its own headline.** Ten of the
+model's 36 features do not exist in the 2021–23 cycle, which redesigned its
+sleep and activity questionnaires — including `told_trouble_sleeping`, the
+strongest adjusted association in both sexes. Scored naively the drop is 0.097
+AUC and reads as post-pandemic degradation. Scoring the *same* reduced model on
+both periods separates it: **0.053 is the missing questionnaire** (0.793 →
+0.740) and **0.043 is the period** (0.740 → 0.696) — but that interval is
+[0.000, 0.088], and a defensible alternative crosswalk moves it to [−0.010,
+0.077]. So no change in discrimination is claimed. What did change is
+prevalence: **8.4% → 12.2%**.
+
+**4 · The explorer scores without the API, and that is proved rather than
+asserted.** The served model exports to 19 KB of JSON per sex, so the What-if
+page scores instantly and keeps working while a free-tier API wakes — or if it
+never does. A reimplementation can drift silently, so 460 profiles are scored
+both ways and compared: **max disagreement 1.1e-16**, machine epsilon. Flipping
+the sigmoid sign, ignoring `drop="if_binary"` or imputing with the mean instead
+of the median each fail the build; all three were applied to confirm it.
+
 ## What this project demonstrates
 
 | | |
 |---|---|
 | **Survey methodology** | Design-based variance (Taylor linearization on PSU/strata, design effect 2.6), weights applied to estimation *and* model fitting, weighted CV and metrics throughout |
 | **Data integrity** | Caught and documented an NHANES file-overlap trap that silently double-counts 5,569 respondents |
-| **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, and a temporal holdout against an unseen survey wave |
+| **Honest evaluation** | One shared split across all models, bootstrap CIs on every metric, DeLong tests, a temporal holdout against an unseen survey wave, and a 2021–23 transport test that separates the cost of a redesigned questionnaire from real change — then declines to claim the change |
 | **Sensitivity analysis** | E-values quantifying how strong unmeasured confounding would need to be, and multiple imputation showing the results survive the dropped respondents |
 | **Treatment access** | Prescription records linked to symptom status, showing who with elevated symptoms actually receives treatment |
-| **Communicating uncertainty** | Factors ranked by effect size *with their fragility attached*, so the associations that would collapse under weak confounding are as visible as the ones that hold |
+| **Communicating uncertainty** | Factors ranked by effect size *with their fragility attached*, so the associations that would collapse under weak confounding are as visible as the ones that hold. Every served prediction carries a design-based interval from the same replicate machinery |
 | **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
 | **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
-| **Fairness** | Subgroup performance across 34 strata, published rather than assumed, with harms documented |
-| **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, reproducible config-driven pipeline |
+| **Fairness** | Subgroup performance across 34 strata, measured **at the cut-off the model actually ships** — which exposed a 0.46 sensitivity gap by income that threshold-free metrics had hidden, and showed the previously published calibration gradient to be largely a Brier artifact |
+| **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, a hashed `make` DAG that rebuilds only what an edit invalidated, and a browser-side port of the served model proved equal to scikit-learn to 1e-16 |
 
 <p align="center">
   <img src="docs/images/findings.png" alt="Findings page: forest plot of adjusted odds ratios by sex, prevalence curves for sleep and income, and the threshold comparison" width="88%">
@@ -128,6 +187,18 @@ split, so pooled and sex-specific models are directly comparable.
   probabilities sit on different scales per sex, so the shared 0.056 overshoots
   the target for women — flagging about half of them (0.89 sensitivity) — and
   just misses it for men (0.80).
+- **Transport to 2021–2023, with the two effects separated.** The
+  post-pandemic cycle redesigned its sleep and activity questionnaires, so 10 of
+  the model's 36 features do not exist in it — including `told_trouble_sleeping`,
+  the strongest adjusted association in both sexes. Scoring a model that *can*
+  run on 2021–23 against that cycle alone gives a 0.097 AUC drop, which reads as
+  post-pandemic degradation and would be wrong. Scoring the same reduced model
+  on both periods splits it: **0.053 is the cost of the missing questionnaire**
+  (0.793 → 0.740 on the 2017–2020 holdout) and **0.043 is the change between
+  periods** (0.740 → 0.696), with a 95% interval of [0.000, 0.088] that touches
+  zero — and the sleep crosswalk, which is an instrument assumption rather than a
+  fact, moves it to [−0.010, 0.077]. So no change in discrimination is claimed.
+  What did change is prevalence: **8.4% → 12.2%** between the two periods.
 - Hyperparameters come from an Optuna search logged to MLflow. The gains were
   marginal (≤0.007 CV AUC), which is itself the finding: this problem is limited
   by the signal in self-reported survey data, not by model capacity.
@@ -154,7 +225,24 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Build the data (optional — artefacts already generated)
+### 2. Rebuild everything, or just what went stale
+
+```bash
+make -n all     # print the dependency graph without running it
+make all        # rebuild only what is out of date
+make check      # lint + backend tests + frontend tests + build
+```
+
+The pipeline is a DAG of real file targets, so editing one config or module
+rebuilds exactly the stages downstream of it rather than all fifteen. Staleness
+is by timestamp, so a comment-only edit still marks its outputs out of date —
+conservative by design; `make -n all` shows what an edit invalidated before you
+spend the time. The full build needs the ~300 MB NHANES download, so it is a
+local target; CI runs `make check`.
+
+The individual stages, if you would rather drive them yourself:
+
+### 2b. Build the data (optional — artefacts already generated)
 
 ```bash
 healthspan-build          # download + validate + clean + merge all cycles
@@ -174,6 +262,9 @@ healthspan-sex-models  # sex-specific calibrated models (deployed)
 healthspan-explain     # SHAP global + local
 healthspan-fairness    # subgroup performance
 healthspan-temporal    # train 2005-2016, test on the unseen 2017-2020 wave
+healthspan-intervals   # Rao-Wu replicate refits behind the prediction interval
+healthspan-transport   # 2021-23 transport: feature loss vs period change
+healthspan-export-web  # model weights + parity fixtures for browser scoring
 healthspan-model-card  # regenerate the model card from the artifacts
 ```
 
@@ -228,7 +319,7 @@ NHANES download.
 - `app/frontend` — React + TS + Tailwind SPA (7 pages; three legacy routes redirect).
 - `configs/` — pipeline + variable definitions (cycle gating, recodes,
   cross-cycle reference files).
-- `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [checklist](docs/spec_checklist.md).
+- `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [checklist](docs/spec_checklist.md), [60-second demo](docs/demo.md).
 - `reports/` — figures, model cards, research report.
 - `notebooks/` — narrative EDA notebook (executed, with outputs).
 - `artifacts/` — trained models, metrics, SHAP, MLflow runs (git-ignored).
@@ -245,8 +336,25 @@ ensembles are excluded from the image via `.dockerignore`.
 - CI: GitHub Actions — `ruff` + `pytest` with a 45% coverage floor, Vitest + the
   frontend build, a Docker image that must boot and serve, and a check that the build
   context ships every file the API reads.
+- **The explorer scores profiles without the API.** The deployed estimator is
+  two calibrated logistic regressions, and the arithmetic behind a prediction is
+  a standardise, a one-hot, a dot product and a sigmoid — so the weights are
+  exported to 19 KB of JSON per sex (`healthspan-export-web`) and the What-if
+  page scores locally and instantly. On a free host that sleeps, the number
+  appears immediately while the API wakes; if it never wakes, the page keeps the
+  number and says plainly that the SHAP explanation, percentile and interval are
+  unavailable. The API remains the reference implementation.
+
+  This is a reimplementation, so it is tested as one: `healthspan-export-web`
+  writes 400 held-out profiles and 60 whole profiles with the probabilities
+  scikit-learn gives them, and the frontend suite re-scores every one in
+  TypeScript. Max disagreement **1.1e-16** — machine epsilon. Flipping the
+  sigmoid sign, dropping the `if_binary` one-hot rule or imputing with the mean
+  instead of the median all fail the build.
 - Not hosted yet: the image and blueprint are ready, but no Render service or Vercel
-  project exists, so the app runs from a local checkout.
+  project exists, so the app runs from a local checkout. The frontend is now
+  deployable on its own — it carries the model — so a static host alone gives a
+  working demo.
 
 `GET /api/ready` reports which artifacts are present, so a deployment missing its
 models returns an actionable 503 rather than a stack trace.
@@ -254,18 +362,28 @@ models returns an actionable 503 rather than a stack trace.
 ## Limitations
 
 - Cross-sectional, self-reported NHANES data — associations, not causation.
-- Standard errors are design-based (Taylor linearization on the PSU/strata
-  design; regression errors clustered on the PSU). Replicate-weight variance is
-  not implemented, and the design effect of ~2.6 means naive intervals would be
-  about 26% too narrow. The headline prevalence and regression CIs are
-  design-based; the grouped Explorer and findings tables report naive weighted
-  intervals (no PSU/strata adjustment), so those subset CIs are slightly too
-  narrow.
+- Standard errors are design-based two ways: Taylor linearization on the
+  PSU/strata design (regression errors clustered on the PSU) and a Rao–Wu
+  rescaled bootstrap over 200 replicate samples of the PSUs. The two agree to
+  within 5.3% on the headline prevalence (SE 0.224 vs 0.212, CI 7.34–8.23 vs
+  7.37–8.20), which is the point of computing both. The design effect of ~2.6
+  means naive intervals would be about 26% too narrow; the replicate estimate
+  decomposes it into 1.86 from unequal weighting and 1.25 from clustering. The
+  grouped Explorer and findings tables still report naive weighted intervals
+  (no PSU/strata adjustment), so those subset CIs are slightly too narrow.
 - PHQ-9 ≥ 10 indicates elevated symptoms, not a clinical diagnosis.
 - Class imbalance (8.9% positive) caps PR-AUC and PPV at any useful sensitivity.
-- Calibration is worse for low-income and less-educated subgroups — the groups
-  with the highest prevalence (see [model card](reports/model_cards/model_cards.md)
-  and [ethics](docs/ethics.md)).
+- **Detection depends on income.** At the deployed cut-off, sensitivity for
+  women runs from 0.92 (CI 0.86–0.96) below the poverty line to 0.45
+  (0.27–0.68) at PIR ≥ 4.0, and the share flagged from 68% to 16%. The
+  intervals do not overlap. No single threshold removes this; equalising
+  sensitivity requires unequal cut-offs and a higher flag rate in the
+  under-detected groups. Calibration-in-the-large is close to flat across income
+  for women (O/E 0.98–1.12); the one real miscalibration is men below the
+  poverty line (O/E 1.23). An earlier version of this README reported a
+  calibration gradient from Brier scores — Brier is bounded by the base rate, so
+  that gradient was largely prevalence. See
+  [model card](reports/model_cards/model_cards.md) and [ethics](docs/ethics.md).
 - Discrimination degrades by 0.02–0.03 AUC against an unseen later wave, so the
   random-split metrics overstate real deployment performance.
 

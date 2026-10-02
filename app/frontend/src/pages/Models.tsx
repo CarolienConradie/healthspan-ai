@@ -1,5 +1,11 @@
 import { Link } from "react-router-dom";
-import { Card, State, useFetch } from "../components";
+import {
+  Card,
+  IntervalPlot,
+  State,
+  useFetch,
+  type IntervalDatum,
+} from "../components";
 import { api } from "../lib/api";
 import type { DelongResult, ModelMetrics, OperatingPoint } from "../lib/types";
 
@@ -18,93 +24,6 @@ function isModel(key: string): boolean {
 
 function pct(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
-}
-
-interface IntervalDatum {
-  name: string;
-  point: number;
-  lo: number;
-  hi: number;
-}
-
-/**
- * Point-and-interval (forest) plot, drawn directly as SVG.
- *
- * Recharts' ErrorBar misplaces the whiskers under a vertical-layout scatter,
- * and this is the one chart where the whiskers carry the message — the whole
- * claim is that the intervals overlap. Hand-drawing it keeps the geometry
- * exact and costs less than working around the library.
- */
-function IntervalPlot({ data, domain }: { data: IntervalDatum[]; domain: [number, number] }) {
-  const width = 720;
-  const rowHeight = 46;
-  const labelWidth = 150;
-  const padRight = 24;
-  const axisHeight = 30;
-  const height = data.length * rowHeight + axisHeight;
-  const plotWidth = width - labelWidth - padRight;
-
-  const [min, max] = domain;
-  const x = (value: number) => labelWidth + ((value - min) / (max - min)) * plotWidth;
-
-  const ticks = Array.from({ length: 5 }, (_, i) => min + ((max - min) * i) / 4);
-
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      width="100%"
-      role="img"
-      aria-label="How well each model separates cases from non-cases, with the range each score is likely to sit in"
-    >
-      {ticks.map((t) => (
-        <g key={t}>
-          <line
-            x1={x(t)}
-            x2={x(t)}
-            y1={8}
-            y2={data.length * rowHeight}
-            stroke="#e2e8f0"
-            strokeDasharray="3 3"
-          />
-          <text
-            x={x(t)}
-            y={data.length * rowHeight + 20}
-            textAnchor="middle"
-            fontSize={12}
-            fill="#64748b"
-          >
-            {t.toFixed(3)}
-          </text>
-        </g>
-      ))}
-
-      {data.map((d, i) => {
-        const y = i * rowHeight + rowHeight / 2;
-        return (
-          <g key={d.name}>
-            <text x={labelWidth - 12} y={y + 4} textAnchor="end" fontSize={12} fill="#334155">
-              {d.name}
-            </text>
-            <line x1={x(d.lo)} x2={x(d.hi)} y1={y} y2={y} stroke="#334155" strokeWidth={1.5} />
-            <line x1={x(d.lo)} x2={x(d.lo)} y1={y - 6} y2={y + 6} stroke="#334155" strokeWidth={1.5} />
-            <line x1={x(d.hi)} x2={x(d.hi)} y1={y - 6} y2={y + 6} stroke="#334155" strokeWidth={1.5} />
-            <circle cx={x(d.point)} cy={y} r={6} fill={ACCENT} />
-            <title>{`${d.name}: ${d.point.toFixed(4)} (95% CI ${d.lo.toFixed(4)}-${d.hi.toFixed(4)})`}</title>
-          </g>
-        );
-      })}
-
-      <text
-        x={labelWidth + plotWidth / 2}
-        y={height - 1}
-        textAnchor="middle"
-        fontSize={12}
-        fill="#64748b"
-      >
-        How well the model separates cases from non-cases (ROC-AUC)
-      </text>
-    </svg>
-  );
 }
 
 interface GroupedDatum {
@@ -251,7 +170,11 @@ export default function Models() {
               completely &mdash; meaning the differences between these methods
               are too small to be real.
             </p>
-            <IntervalPlot data={intervalData} domain={[0.75, 0.88]} />
+            <IntervalPlot
+              data={intervalData}
+              domain={[0.75, 0.88]}
+              axisLabel="How well the model separates cases from non-cases (ROC-AUC)"
+            />
           </>
         )}
       </Card>

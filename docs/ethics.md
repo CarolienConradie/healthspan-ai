@@ -72,16 +72,41 @@ racism, access to care, and socioeconomic position, not innate risk.
 ## 5. Fairness and subgroup performance
 
 Subgroup performance is measured and published rather than assumed
-(`src/models/fairness.py`, `reports/model_cards/model_cards.md`). Discrimination
-and calibration are not uniform: calibration is measurably worse for low-income
-and less-educated respondents, which are precisely the groups with the highest
-prevalence. A tool that is least reliable where the burden is greatest is a
-real harm, not a footnote, and it is the main reason this project refuses
+(`src/models/fairness.py`, `reports/model_cards/model_cards.md`).
+
+**A correction to an earlier version of this section.** This document used to
+state that "calibration is measurably worse for low-income and less-educated
+respondents". That claim rested on the Brier score, and it does not survive a
+better metric. Brier is bounded by the base rate, so a perfectly calibrated
+model still scores a high-prevalence subgroup worse; ranking subgroups by Brier
+largely recovers the prevalence ordering. Measured by calibration-in-the-large
+(observed/expected, which is prevalence-invariant), calibration is close to flat
+across income for women — O/E 0.98 to 1.12 with no trend, against a Brier score
+that falls monotonically from 0.132 to 0.041 over the same rows. The real
+miscalibration is narrower than advertised: men below the poverty line, whose
+burden the model under-predicts by about a quarter (O/E 1.23).
+
+**The larger equity fact is about the cut-off, not the calibration.** This model
+ships a screening threshold, and a single threshold applied to a calibrated score
+necessarily flags more of a high-prevalence group. At the deployed cut-off,
+sensitivity for women runs from 0.92 (95% CI 0.86–0.96) below the poverty line
+down to 0.45 (0.27–0.68) at PIR ≥ 4.0, while the share flagged falls from 68% to
+16%. The intervals do not overlap, so this is a real gap. Measuring fairness only
+with ROC-AUC and Brier — both threshold-free — made the largest disparity in the
+system invisible.
+
+This gap cannot be removed by picking a different single threshold: equalising
+sensitivity requires *unequal* cut-offs, which raises the flag rate and lowers
+PPV in the currently under-detected groups. That is the calibration versus
+equal-opportunity trade-off, and it is stated here rather than resolved
+silently. A tool whose detection rate depends this strongly on income is not one
+to point at an individual, which remains the main reason this project refuses
 individual-level use.
 
 Subgroups with small samples carry wide, sometimes uninformative intervals.
 Where a subgroup is too small to support an estimate, that is reported rather
-than smoothed over.
+than smoothed over: three of the 34 strata are flagged on that basis and are
+excluded from the gap comparison above.
 
 ## 6. Privacy
 
@@ -101,9 +126,23 @@ Descriptive statistics in this project are weighted; the headline prevalence
 uses design-based Taylor variance (design effect ~2.6) and regression standard
 errors cluster on the PSU within stratum. The grouped Explorer and findings
 tables still report naive weighted confidence intervals (no PSU/strata
-adjustment), so those subset intervals are slightly too narrow. Replicate-weight
-variance is not implemented. This is stated alongside every interval rather than
-left implicit.
+adjustment), so those subset intervals are slightly too narrow. This is stated
+alongside every interval rather than left implicit.
+
+Replicate-weight variance — previously listed here as not implemented — is now
+available as a Rao–Wu rescaled bootstrap over the PSUs
+(`src/models/replicates.py`). It serves two purposes. It is an independent check
+on the Taylor estimate, and the two agree to within 5.3% on the headline
+prevalence, which is the only reason either should be trusted. And it supplies
+the uncertainty attached to every prediction the API serves.
+
+That prediction interval describes the **model**, not the person. It answers
+"how much would this estimate move had the survey sampled different
+communities", which is a question about sampling. It does not answer "how
+uncertain is this individual's outcome", which is far wider and which this
+project does not attempt to quantify for anyone. The API returns that
+distinction as text alongside the bounds, and the interface shows it, precisely
+because a bare range invites the second reading.
 
 ## 8. Known limitations
 

@@ -92,9 +92,26 @@ export interface FairnessRow {
   value: string;
   n: number;
   n_positive: number;
+  // Unweighted, respondent-level, kept for continuity with earlier reports.
   roc_auc: number;
   pr_auc: number;
   brier: number;
+  // Survey-weighted, because the deployed cut-off was itself selected on
+  // weighted data. oe_ratio is calibration-in-the-large: 1.0 is perfect, and
+  // unlike Brier it does not move with the subgroup's prevalence.
+  observed_rate: number;
+  expected_rate: number;
+  oe_ratio: number;
+  calibration_intercept: number;
+  calibration_slope: number;
+  // The model as it ships: metrics at that sex's own screening cut-off.
+  threshold: number;
+  sensitivity: number;
+  specificity: number;
+  ppv: number;
+  flagged_rate: number;
+  sensitivity_lo: number | null;
+  sensitivity_hi: number | null;
   warning: boolean;
 }
 
@@ -124,6 +141,20 @@ export interface PredictResponse {
   flagged_per_1000: number;
   /** How many of those flagged actually have elevated symptoms. */
   found_per_1000: number;
+  /**
+   * Design-based interval on the estimate, from Rao-Wu replicate weights.
+   * Null when the replicate artifacts are absent — the probability is still
+   * served without them.
+   *
+   * This is uncertainty about the *model* under the survey's sampling design,
+   * not a range for an individual's outcome. `interval_meaning` carries the
+   * API's own wording for that distinction and should be shown with it.
+   */
+  probability_lo: number | null;
+  probability_hi: number | null;
+  interval_method: string | null;
+  interval_replicates: number | null;
+  interval_meaning: string | null;
 }
 
 export interface ResearchFigure {

@@ -74,6 +74,9 @@ healthspan-sex-models = "src.models.sex_models:main"
 healthspan-explain = "src.models.explain:main"
 healthspan-fairness = "src.models.fairness:main"
 healthspan-temporal = "src.models.temporal:main"
+healthspan-intervals = "src.models.intervals:main"
+healthspan-transport = "src.models.transport:main"
+healthspan-export-web = "src.models.export_web:main"
 healthspan-model-card = "src.models.model_card:main"
 
 [tool.setuptools.packages.find]

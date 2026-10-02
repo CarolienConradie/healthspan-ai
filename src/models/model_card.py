@@ -12,6 +12,8 @@ import json
 
 import pandas as pd
 
+from src.analysis.eda import PIR_LABELS
+from src.models import fairness
 from src.models.train import MODELS
 from src.utils.config import get_config
 from src.utils.paths import model_artifacts_dir, model_cards_dir, reports_dir
@@ -38,8 +40,10 @@ def build() -> str:
     metrics = _load("metrics.json")
     sex_metrics = _load("sex_models_metrics.json")
     temporal = _load("temporal_metrics.json")
+    transport = _load("transport_metrics.json")
     train_summary = _load("train_summary.json")
     calibrated = _load("calibrated_metrics.json")
+    gap = _load("fairness_gap.json")
     eda = json.loads((reports_dir() / "eda" / "eda_summary.json").read_text())
     config = get_config()
 
@@ -164,6 +168,59 @@ def build() -> str:
         add("honest ones to quote.")
         add("")
 
+    if transport:
+        base = transport["without_sleep_crosswalk"]
+        alt = transport["with_sleep_crosswalk"]
+        conclusion = transport["conclusion"]
+        add("### Transport to 2021–2023")
+        add("")
+        add("The post-pandemic cycle redesigned its sleep and physical-activity")
+        add(f"questionnaires, so {len(base['dropped_features'])} of the model's")
+        add(f"{base['n_features_full']} features do not exist in it — including")
+        add("`told_trouble_sleeping`, the strongest adjusted association in both")
+        add("sexes. A model that can be scored on 2021–2023 is therefore a weaker")
+        add("model, and running it against that cycle alone measures two things at")
+        add("once. Scoring the *same* reduced model on both periods separates them:")
+        add("")
+        add("| | ROC-AUC [95% CI] | n | Prevalence |")
+        add("|---|---|---|---|")
+        for label, key in (
+            ("Full model, 2017–2020", "full_model_on_2017_2020"),
+            ("Reduced model, 2017–2020", "reduced_model_on_2017_2020"),
+            ("Reduced model, 2021–2023", "reduced_model_on_2021_2023"),
+        ):
+            block = base[key]
+            add(f"| {label} | {_ci(block['roc_auc'])} | {block['n']:,} | "
+                f"{block['positive_rate']:.1%} |")
+        add("")
+        add(f"- Cost of losing those features: **{base['cost_of_losing_features']:+.3f}** AUC.")
+        ci = base["transport_drop_ci"]
+        add(f"- Change between periods: **{base['transport_drop_2021_2023']:+.3f}** "
+            f"[{ci['lo']:+.3f}, {ci['hi']:+.3f}].")
+        add("")
+        naive = (
+            base["full_model_on_2017_2020"]["roc_auc"]["point"]
+            - base["reduced_model_on_2021_2023"]["roc_auc"]["point"]
+        )
+        add(f"Reported naively, the drop would be {naive:+.3f} and would read as")
+        add("post-pandemic degradation. Most of it is the missing questionnaire.")
+        add("")
+        add(f"**Conclusion.** {conclusion['statement']} Weighted prevalence of")
+        add(f"elevated symptoms rose from {conclusion['prevalence_change']['from']:.1%}")
+        add(f"to {conclusion['prevalence_change']['to']:.1%} between the two periods.")
+        add("")
+        add("The sleep crosswalk is an assumption, not a fact: SLD010H asked usual")
+        add("hours directly, the redesigned SLD012 derives them from bed and wake")
+        shift = transport["sleep_instrument"]
+        add(f"times, and the means differ by {shift['shift_hours']:+} hours "
+            f"({shift['mean_hours_2005_2020']} → {shift['mean_hours_2021_2023']}).")
+        add("Every number above is therefore computed both ways; with the sleep")
+        add(f"crosswalk the between-period change is {alt['transport_drop_2021_2023']:+.3f} "
+            f"[{alt['transport_drop_ci']['lo']:+.3f}, {alt['transport_drop_ci']['hi']:+.3f}].")
+        add("The two do not agree on whether there is a change at all, which is")
+        add("why none is claimed.")
+        add("")
+
     if sex_metrics:
         add("## Deployed model: sex-specific logistic regression")
         add("")
@@ -227,23 +284,84 @@ def build() -> str:
         add("## Fairness")
         add("")
         add(f"Subgroup performance is measured across {len(table)} strata "
-            "(sex, age band, race/ethnicity, education, income) and published in")
+            "(sex, age band, education, income) and published in")
         add("`artifacts/models/fairness_report.csv`.")
         add("")
-        if "flagged" in table.columns:
-            flagged = table[table["flagged"]]
-            if len(flagged):
-                add(f"{len(flagged)} subgroup(s) flagged for degraded performance:")
-                add("")
-                for _, row in flagged.iterrows():
-                    add(f"- {row.get('sex', '?')} / {row.get('group', '?')} "
-                        f"(n={row.get('n', 0)})")
-                add("")
-        add("Calibration remains weakest for low-income and less-educated")
-        add("respondents — the groups with the highest prevalence. A tool least")
-        add("reliable where burden is greatest is a real harm, and is the primary")
-        add("reason this project refuses individual-level use.")
+
+        warned = table[table["warning"]] if "warning" in table.columns else table.iloc[0:0]
+        if len(warned):
+            add(f"{len(warned)} subgroup(s) too small to interpret "
+                f"(n < {fairness.MIN_N} or fewer than {fairness.MIN_POSITIVES} cases). "
+                "Their estimates are reported but should not be compared:")
+            add("")
+            for _, row in warned.iterrows():
+                add(f"- {row['model']} / {row['subgroup']} = {row['value']} "
+                    f"(n={int(row['n'])}, {int(row['n_positive'])} cases)")
+            add("")
+
+        add("### Calibration is not the gradient the Brier score suggests")
         add("")
+        add("This report previously ranked subgroups by Brier score and concluded")
+        add("that calibration was worst for low-income and less-educated")
+        add("respondents. Brier is bounded by the base rate, so a perfectly")
+        add("calibrated model still scores a high-prevalence subgroup worse — the")
+        add("apparent gradient was substantially the prevalence gradient. Measured")
+        add("by calibration-in-the-large (observed/expected, which is")
+        add("prevalence-invariant) the picture is different:")
+        add("")
+        if "oe_ratio" in table.columns:
+            income = table[table["subgroup"] == "income_group"].copy()
+            # Sort by income, not alphabetically: "<1.0" sorts last as a string,
+            # which would hide the monotone Brier gradient the text points at.
+            income["value"] = pd.Categorical(
+                income["value"], categories=list(PIR_LABELS), ordered=True
+            )
+            add("| Model | Income (PIR) | n | Brier | O/E | Sens. @ cut-off | Flagged |")
+            add("|---|---|---|---|---|---|---|")
+            for _, row in income.sort_values(["model", "value"]).iterrows():
+                flag = " ⚠" if row["warning"] else ""
+                add(f"| {row['model']} | {row['value']}{flag} | {int(row['n'])} | "
+                    f"{row['brier']:.3f} | {row['oe_ratio']:.2f} | "
+                    f"{row['sensitivity']:.2f} "
+                    f"[{row['sensitivity_lo']:.2f}–{row['sensitivity_hi']:.2f}] | "
+                    f"{row['flagged_rate']:.0%} |")
+            add("")
+            add("Brier falls monotonically with income; O/E does not trend. The")
+            add("honest statement is that calibration-in-the-large is close to flat")
+            add("across income for women, and that the real miscalibration is in")
+            add("men below the poverty line, whose burden the model under-predicts.")
+            add("")
+
+        if gap and gap.get("widest"):
+            w = gap["widest"]
+            lo, hi = w["lowest"], w["highest"]
+            add("### The cost of a single screening cut-off")
+            add("")
+            add("The model ships one cut-off per sex, and a single cut-off on a")
+            add("calibrated score necessarily flags more of a high-prevalence group.")
+            add("That is an equity cost of the operating point, and it is larger than")
+            add("any difference in ROC-AUC between subgroups:")
+            add("")
+            add(f"- Widest spread: **{w['group']}**, "
+                f"{w['spread']:.2f} sensitivity.")
+            add(f"- {hi['value']}: sensitivity {hi['sensitivity']:.2f} "
+                f"[{hi['lo']:.2f}–{hi['hi']:.2f}], {hi['flagged_rate']:.0%} flagged.")
+            add(f"- {lo['value']}: sensitivity {lo['sensitivity']:.2f} "
+                f"[{lo['lo']:.2f}–{lo['hi']:.2f}], {lo['flagged_rate']:.0%} flagged.")
+            add("")
+            overlap = lo["hi"] >= hi["lo"]
+            add("The bootstrap intervals "
+                + ("overlap, so this spread is not established beyond sampling noise."
+                   if overlap else
+                   "do not overlap, so this is a real gap rather than sampling noise."))
+            add("")
+            add("Equalising sensitivity across these groups requires *unequal* cut-offs,")
+            add("which raises the flag rate (and lowers PPV) in the groups currently")
+            add("under-detected. There is no choice of a single threshold that removes")
+            add("the gap; this is the calibration/equal-opportunity trade-off, stated")
+            add("rather than hidden. It is a primary reason this project refuses")
+            add("individual-level use.")
+            add("")
 
     add("## Limitations")
     add("")

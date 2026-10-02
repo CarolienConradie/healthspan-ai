@@ -2,6 +2,30 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Card } from "../components";
 import { api } from "../lib/api";
 import { CATEGORIES, CONDITIONS, type Persona, type PredictResponse } from "../lib/types";
+import female from "../model/female.json";
+import male from "../model/male.json";
+import { toFeatureRow } from "../lib/features";
+import { scoreProfile, type ModelSpec } from "../lib/score";
+
+/**
+ * The deployed model's own weights, bundled so the page can score a profile
+ * without waiting for the API.
+ *
+ * The API stays the reference implementation and still provides everything that
+ * needs a server — the SHAP explanation, the population percentile, the
+ * screening cut-off and its costs, the design-based interval. But on a free
+ * host it sleeps, and a reader following a link should not meet a minute of
+ * cold start before seeing anything. So the probability appears immediately
+ * from these weights, and the rest fills in when the API answers.
+ *
+ * The two paths agree to 1e-16 on 400 held-out profiles and 60 whole profiles;
+ * `score.parity.test.ts` and `features.test.ts` fail the build if they stop
+ * agreeing. See `src/models/export_web.py`.
+ */
+const LOCAL_MODELS: Record<string, ModelSpec> = {
+  Female: female as ModelSpec,
+  Male: male as ModelSpec,
+};
 
 const NUMERIC: { key: string; label: string; min: number; max: number; step: number }[] = [
   { key: "age_years", label: "Age", min: 20, max: 80, step: 1 },
@@ -57,6 +81,20 @@ export function missRatio(flagged: number, found: number): string {
   const perTruePositive = Math.round(flagged / found);
   if (perTruePositive < 2) return `${Math.round((100 * missed) / flagged)}%`;
   return `${perTruePositive - 1} in every ${perTruePositive}`;
+}
+
+/**
+ * Whether this response carries a design-based interval.
+ *
+ * The bounds are optional: a deployment without the replicate artifacts still
+ * serves a probability (see app/backend/artifacts.OPTIONAL_FILES), so the page
+ * has to render both cases. Narrowing here rather than at each use keeps the
+ * nullable fields from leaking into the arithmetic.
+ */
+export function hasInterval(
+  result: PredictResponse,
+): result is PredictResponse & { probability_lo: number; probability_hi: number } {
+  return result.probability_lo != null && result.probability_hi != null;
 }
 
 function PercentileBar({ percentile }: { percentile: number }) {
@@ -147,6 +185,9 @@ export default function Predict() {
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [activePersona, setActivePersona] = useState<string | null>(null);
   const [result, setResult] = useState<PredictResponse | null>(null);
+  // Scored in the browser, shown while the API is still answering (or if it
+  // never does). Cleared as soon as the full response lands.
+  const [localProbability, setLocalProbability] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -168,6 +209,7 @@ export default function Predict() {
     setPaMins(Number(persona.profile.pa_vigorous_recreation_minutes ?? 0));
     setActivePersona(persona.id);
     setResult(null);
+    setLocalProbability(null);
   }
 
   const setNum = (key: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -179,6 +221,7 @@ export default function Predict() {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setResult(null);
     try {
       const profile = {
         ...form,
@@ -194,7 +237,21 @@ export default function Predict() {
         pa_moderate_work_days: 0,
         pa_moderate_work_minutes: 0,
       };
-      setResult(await api.predict(profile));
+      // Score locally first so the number is on screen immediately, then ask
+      // the API for the parts only it can provide.
+      try {
+        setLocalProbability(
+          scoreProfile(toFeatureRow(profile), LOCAL_MODELS[String(form.sex)]),
+        );
+      } catch {
+        // A local scoring failure must not stop the API answering; the page
+        // simply waits for the server as it always did.
+        setLocalProbability(null);
+      }
+
+      const response = await api.predict(profile);
+      setResult(response);
+      setLocalProbability(null);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -347,6 +404,8 @@ export default function Predict() {
                 Result ready. This profile scores {result.percentile.toFixed(0)}
                 % higher than the survey group used to test the model, at a
                 modelled likelihood of {(result.probability * 100).toFixed(1)}%
+                {hasInterval(result) &&
+                  `, with a design-based range of ${(result.probability_lo * 100).toFixed(1)} to ${(result.probability_hi * 100).toFixed(1)} percent,`}{" "}
                 against a median of {(result.population_median * 100).toFixed(1)}
                 % for the same sex. This describes a profile you built, not an
                 assessment of a person.
@@ -372,6 +431,13 @@ export default function Predict() {
                   The model puts this profile at{" "}
                   <span className="font-mono">
                     {(result.probability * 100).toFixed(1)}%
+                    {hasInterval(result) && (
+                      <>
+                        {" "}
+                        ({(result.probability_lo * 100).toFixed(1)}–
+                        {(result.probability_hi * 100).toFixed(1)}%)
+                      </>
+                    )}
                   </span>
                   , against a median of{" "}
                   <span className="font-mono">
@@ -381,6 +447,16 @@ export default function Predict() {
                   which is why the comparison with real respondents is shown
                   rather than the number by itself.
                 </p>
+                {hasInterval(result) && (
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                    <span className="font-semibold">
+                      Why there is a range.
+                    </span>{" "}
+                    {result.interval_meaning} The bounds come from refitting the
+                    model on {result.interval_replicates} resamples of the
+                    survey's own sampling units.
+                  </p>
+                )}
               </div>
 
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
@@ -410,6 +486,36 @@ export default function Predict() {
                 {result.disclaimer}
               </Alert>
             </>
+          ) : localProbability !== null ? (
+            <div className="rounded-xl border border-ink-200/70 bg-ink-50/40 p-4">
+              <p className="text-xs uppercase tracking-wide text-slate-600">
+                Scored in your browser
+              </p>
+              <p className="mt-1 text-sm text-ink-900">
+                The model puts this profile at{" "}
+                <span className="text-2xl font-semibold tabular-nums">
+                  {(localProbability * 100).toFixed(1)}%
+                </span>
+                .
+              </p>
+              <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                This number came from the deployed model&rsquo;s own weights,
+                running locally — it is the same arithmetic the API does, and
+                the two are tested to agree to 1e-10.{" "}
+                {busy ? (
+                  <>
+                    Fetching the explanation, the population comparison and the
+                    uncertainty interval from the API, which may be waking from
+                    sleep on its free tier.
+                  </>
+                ) : (
+                  <>
+                    The API did not answer, so the SHAP explanation, population
+                    percentile and design-based interval are unavailable.
+                  </>
+                )}
+              </p>
+            </div>
           ) : (
             <p className="text-sm text-slate-600">
               Pick an example profile above, or edit any field, then run the
