@@ -276,3 +276,77 @@ describe("hasInterval", () => {
     expect(hasInterval({ ...RESULT, probability_lo: 0 })).toBe(true);
   });
 });
+
+describe("scoring without waiting for the API", () => {
+  it("shows a probability from the browser while the API is still answering", async () => {
+    // A free-tier API can take a minute to wake. The number must not wait for it.
+    let release: (value: unknown) => void = () => {};
+    const pending = new Promise((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/personas")) {
+          return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
+        }
+        if (url.includes("/defaults")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ defaults: {}, note: "" }),
+          });
+        }
+        return pending.then(() => ({
+          ok: true,
+          json: () => Promise.resolve(RESULT),
+        }));
+      }),
+    );
+
+    render(<Predict />);
+    await runModel();
+
+    await waitFor(() =>
+      expect(screen.getByText(/Scored in your browser/)).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/may be waking from\s+sleep/)).toBeInTheDocument();
+
+    release(null);
+    // Once the API answers, the full result replaces the local-only card.
+    await waitFor(() =>
+      expect(screen.queryByText(/Scored in your browser/)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText(/Where this profile sits/)).toBeInTheDocument();
+  });
+
+  it("keeps the browser-scored number when the API never answers", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/personas")) {
+          return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
+        }
+        if (url.includes("/defaults")) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ defaults: {}, note: "" }),
+          });
+        }
+        return Promise.reject(new Error("API asleep"));
+      }),
+    );
+
+    render(<Predict />);
+    await runModel();
+
+    await waitFor(() =>
+      expect(screen.getByText(/Scored in your browser/)).toBeInTheDocument(),
+    );
+    // And it must say plainly what is missing rather than implying a full result.
+    expect(
+      screen.getByText(/SHAP explanation, population\s+percentile/),
+    ).toBeInTheDocument();
+  });
+});
