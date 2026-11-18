@@ -114,6 +114,12 @@ def test_dataset_by_sex(client):
     assert 2.0 < male["prevalence_pct"] < 10.0
     assert female["n"] > 15000 and male["n"] > 14000
     assert "Trouble sleeping (OR)" in data["associations"]["Female"]
+    # Sources name files in the repository, not on the serving machine: these
+    # were absolute paths, which published the host's home directory.
+    assert data["sources"] == [
+        "app/backend/explorer_data.py",
+        "data/processed/analytical_dataset.parquet",
+    ]
 
 
 def test_research_and_methodology(client):

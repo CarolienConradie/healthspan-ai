@@ -25,7 +25,7 @@ from src.analysis.eda import (
 )
 from src.data.files import processed_dataset
 from src.utils.config import config_path, get_config
-from src.utils.paths import reports_dir
+from src.utils.paths import REPO_ROOT, reports_dir
 
 SEXES = ("Female", "Male")
 
@@ -119,12 +119,18 @@ def _suppress_if_too_small(row: dict) -> dict:
     precise row in the table rather than the least. Blanking the estimate while
     keeping n is what tells the reader the cell exists and why it is empty;
     dropping the row silently would just make the group disappear.
+
+    The weighted total goes with the estimate. For a one-respondent cell it is
+    that respondent's survey weight, which is a person-level value; for any
+    small cell it lets the estimate be backed out of neighbouring rows. The
+    unweighted n is what explains the suppression, so that is what stays.
     """
     if row["n"] >= MIN_RELIABLE_N:
         row["suppressed"] = False
         return row
     return {
         **row,
+        "weighted_n": None,
         "estimate": None,
         "se": None,
         "ci_low": None,
@@ -159,6 +165,20 @@ def _adjusted_by_sex(version: tuple) -> dict[str, dict]:
     return result
 
 
+def _display_path(path: Path) -> str:
+    """A source path as the reader should see it: relative to the repository.
+
+    These were absolute, so every response carried the serving machine's home
+    directory and username — harmless to the numbers, but not something a
+    public page (or the static export of it) should publish.
+    """
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(REPO_ROOT).as_posix()
+    except ValueError:  # relocated outside the repo, e.g. via ARTIFACTS_DIR
+        return resolved.name
+
+
 @lru_cache(maxsize=1)
 def _dataset_by_sex(version: tuple) -> dict:
     df = _analytics(version)
@@ -178,10 +198,7 @@ def _dataset_by_sex(version: tuple) -> dict:
         "overall_prevalence_pct": round(float(overall["estimate"]), 2),
         "sex": prevalence,
         "associations": _adjusted_by_sex(version),
-        "sources": [
-            str(Path(__file__).resolve()),
-            str(processed_dataset()),
-        ],
+        "sources": [_display_path(Path(__file__)), _display_path(processed_dataset())],
     }
 
 

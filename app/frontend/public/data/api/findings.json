@@ -1,0 +1,725 @@
+{
+  "headline": {
+    "n_respondents": 37191,
+    "n_elevated": 3312,
+    "weighted_prevalence": 7.78,
+    "cycles": [
+      "2005-2006",
+      "2007-2008",
+      "2009-2010",
+      "2011-2012",
+      "2013-2014",
+      "2015-2016",
+      "2017-2020"
+    ],
+    "years": 15.2,
+    "prevalence_female": 9.8,
+    "prevalence_male": 5.7
+  },
+  "effects": [
+    {
+      "label": "Told: trouble sleeping",
+      "direction": "risk",
+      "female": {
+        "or": 3.455,
+        "lo": 2.995,
+        "hi": 3.985,
+        "p": 5.944517508811201e-65
+      },
+      "male": {
+        "or": 5.341,
+        "lo": 4.43,
+        "hi": 6.44,
+        "p": 4.888387259315896e-69
+      }
+    },
+    {
+      "label": "Not currently smoking",
+      "direction": "protective",
+      "female": {
+        "or": 0.523,
+        "lo": 0.43,
+        "hi": 0.635,
+        "p": 7.557210569015836e-11
+      },
+      "male": {
+        "or": 0.579,
+        "lo": 0.474,
+        "hi": 0.708,
+        "p": 9.308492379108121e-08
+      }
+    },
+    {
+      "label": "College degree",
+      "direction": "protective",
+      "female": {
+        "or": 0.534,
+        "lo": 0.401,
+        "hi": 0.712,
+        "p": 1.9401769519199538e-05
+      },
+      "male": {
+        "or": 0.527,
+        "lo": 0.365,
+        "hi": 0.76,
+        "p": 0.0006099157088753
+      }
+    },
+    {
+      "label": "Any physical activity",
+      "direction": "protective",
+      "female": {
+        "or": 0.689,
+        "lo": 0.575,
+        "hi": 0.825,
+        "p": 5.348146437990911e-05
+      },
+      "male": {
+        "or": 0.744,
+        "lo": 0.59,
+        "hi": 0.937,
+        "p": 0.0121490948978123
+      }
+    },
+    {
+      "label": "Per chronic condition",
+      "direction": "risk",
+      "female": {
+        "or": 1.232,
+        "lo": 1.161,
+        "hi": 1.307,
+        "p": 3.925334887613405e-12
+      },
+      "male": {
+        "or": 1.337,
+        "lo": 1.233,
+        "hi": 1.45,
+        "p": 1.767403298335914e-12
+      }
+    },
+    {
+      "label": "Per income-to-poverty unit",
+      "direction": "protective",
+      "female": {
+        "or": 0.849,
+        "lo": 0.808,
+        "hi": 0.893,
+        "p": 1.4434561802966098e-10
+      },
+      "male": {
+        "or": 0.825,
+        "lo": 0.771,
+        "hi": 0.883,
+        "p": 2.2891122961116968e-08
+      }
+    }
+  ],
+  "ranking": [
+    {
+      "term": "C(told_trouble_sleeping)[T.Yes]",
+      "label": "Diagnosed sleep problem",
+      "category": "clinical",
+      "note": "A doctor has told them they have trouble sleeping. Direction is unidentified: depression disrupts sleep at least as readily.",
+      "female": {
+        "or": 3.455,
+        "lo": 2.995,
+        "hi": 3.985,
+        "p": 5.944517508811201e-65,
+        "e_value": 2.86,
+        "significant": true
+      },
+      "male": {
+        "or": 5.341,
+        "lo": 4.43,
+        "hi": 6.44,
+        "p": 4.888387259315896e-69,
+        "e_value": 3.63,
+        "significant": true
+      },
+      "magnitude": 1.4576587927649467,
+      "min_e_value": 2.86,
+      "rank": 1
+    },
+    {
+      "term": "C(education)[T.College graduate or above]",
+      "label": "College degree",
+      "category": "structural",
+      "note": "Compared with less than a 9th-grade education.",
+      "female": {
+        "or": 0.534,
+        "lo": 0.401,
+        "hi": 0.712,
+        "p": 1.9401769519199538e-05,
+        "e_value": 1.65,
+        "significant": true
+      },
+      "male": {
+        "or": 0.527,
+        "lo": 0.365,
+        "hi": 0.76,
+        "p": 0.0006099157088753,
+        "e_value": 1.56,
+        "significant": true
+      },
+      "magnitude": 0.6338563609371168,
+      "min_e_value": 1.56,
+      "rank": 2
+    },
+    {
+      "term": "C(smoking_status)[T.Not at all]",
+      "label": "Not currently smoking",
+      "category": "behavioural",
+      "note": "Compared with smoking every day.",
+      "female": {
+        "or": 0.523,
+        "lo": 0.43,
+        "hi": 0.635,
+        "p": 7.557210569015836e-11,
+        "e_value": 1.82,
+        "significant": true
+      },
+      "male": {
+        "or": 0.579,
+        "lo": 0.474,
+        "hi": 0.708,
+        "p": 9.308492379108121e-08,
+        "e_value": 1.66,
+        "significant": true
+      },
+      "magnitude": 0.5976429283034366,
+      "min_e_value": 1.66,
+      "rank": 3
+    },
+    {
+      "term": "sleep_hours",
+      "label": "Each extra hour of sleep",
+      "category": "behavioural",
+      "note": "Linear term only. The relationship is U-shaped, so this understates what happens at the extremes.",
+      "female": {
+        "or": 0.543,
+        "lo": 0.438,
+        "hi": 0.672,
+        "p": 2.1036494012722216e-08,
+        "e_value": 1.74,
+        "significant": true
+      },
+      "male": {
+        "or": 0.615,
+        "lo": 0.508,
+        "hi": 0.744,
+        "p": 5.84261630489942e-07,
+        "e_value": 1.59,
+        "significant": true
+      },
+      "magnitude": 0.5490154858088523,
+      "min_e_value": 1.59,
+      "rank": 4
+    },
+    {
+      "term": "pa_any_active",
+      "label": "Any physical activity",
+      "category": "behavioural",
+      "note": "Any reported moderate or vigorous activity, versus none.",
+      "female": {
+        "or": 0.689,
+        "lo": 0.575,
+        "hi": 0.825,
+        "p": 5.348146437990911e-05,
+        "e_value": 1.43,
+        "significant": true
+      },
+      "male": {
+        "or": 0.744,
+        "lo": 0.59,
+        "hi": 0.937,
+        "p": 0.0121490948978123,
+        "e_value": 1.22,
+        "significant": true
+      },
+      "magnitude": 0.33462279157011504,
+      "min_e_value": 1.22,
+      "rank": 5
+    },
+    {
+      "term": "condition_count",
+      "label": "Each extra chronic condition",
+      "category": "clinical",
+      "note": "Per additional diagnosed condition.",
+      "female": {
+        "or": 1.232,
+        "lo": 1.161,
+        "hi": 1.307,
+        "p": 3.925334887613405e-12,
+        "e_value": 1.37,
+        "significant": true
+      },
+      "male": {
+        "or": 1.337,
+        "lo": 1.233,
+        "hi": 1.45,
+        "p": 1.767403298335914e-12,
+        "e_value": 1.46,
+        "significant": true
+      },
+      "magnitude": 0.2494931789172139,
+      "min_e_value": 1.37,
+      "rank": 6
+    },
+    {
+      "term": "C(health_insurance)[T.Not covered]",
+      "label": "No health insurance",
+      "category": "structural",
+      "note": "Adjusted for income and education, so this is access rather than simply poverty.",
+      "female": {
+        "or": 1.199,
+        "lo": 1.003,
+        "hi": 1.434,
+        "p": 0.0466286889141283,
+        "e_value": 1.04,
+        "significant": true
+      },
+      "male": {
+        "or": 1.371,
+        "lo": 1.082,
+        "hi": 1.738,
+        "p": 0.0090126405563461,
+        "e_value": 1.24,
+        "significant": true
+      },
+      "magnitude": 0.24868331119944195,
+      "min_e_value": 1.04,
+      "rank": 7
+    },
+    {
+      "term": "poverty_income_ratio",
+      "label": "Each step up the income scale",
+      "category": "structural",
+      "note": "Per unit of the income-to-poverty ratio; the full range spans 0 to 5.",
+      "female": {
+        "or": 0.849,
+        "lo": 0.808,
+        "hi": 0.893,
+        "p": 1.4434561802966098e-10,
+        "e_value": 1.31,
+        "significant": true
+      },
+      "male": {
+        "or": 0.825,
+        "lo": 0.771,
+        "hi": 0.883,
+        "p": 2.2891122961116968e-08,
+        "e_value": 1.33,
+        "significant": true
+      },
+      "magnitude": 0.17774415602855126,
+      "min_e_value": 1.31,
+      "rank": 8
+    },
+    {
+      "term": "sedentary_minutes",
+      "label": "Each hour sitting",
+      "category": "behavioural",
+      "note": "Rescaled from the per-minute coefficient.",
+      "female": {
+        "or": 1.041,
+        "lo": 1.015,
+        "hi": 1.068,
+        "p": 0.0020722966935767,
+        "e_value": 1.09,
+        "significant": true
+      },
+      "male": {
+        "or": 1.047,
+        "lo": 1.016,
+        "hi": 1.079,
+        "p": 0.0028979292278579,
+        "e_value": 1.1,
+        "significant": true
+      },
+      "magnitude": 0.04287666368347319,
+      "min_e_value": 1.09,
+      "rank": 9
+    },
+    {
+      "term": "bmi",
+      "label": "Each BMI point",
+      "category": "behavioural",
+      "note": "Per unit of body mass index.",
+      "female": {
+        "or": 1.013,
+        "lo": 1.004,
+        "hi": 1.023,
+        "p": 0.0055547792470844,
+        "e_value": 1.05,
+        "significant": true
+      },
+      "male": {
+        "or": 0.985,
+        "lo": 0.972,
+        "hi": 0.998,
+        "p": 0.0238880233401284,
+        "e_value": 1.03,
+        "significant": true
+      },
+      "magnitude": 0.014166110562210621,
+      "min_e_value": 1.03,
+      "rank": 10
+    }
+  ],
+  "categories": {
+    "behavioural": {
+      "mean_magnitude": 0.3077,
+      "max_magnitude": 0.5976,
+      "n_factors": 5
+    },
+    "clinical": {
+      "mean_magnitude": 0.8536,
+      "max_magnitude": 1.4577,
+      "n_factors": 2
+    },
+    "structural": {
+      "mean_magnitude": 0.3534,
+      "max_magnitude": 0.6339,
+      "n_factors": 3
+    }
+  },
+  "sleep": [
+    {
+      "group": "<6h",
+      "female": 15.4,
+      "male": 7.6
+    },
+    {
+      "group": "6-7h",
+      "female": 7.1,
+      "male": 3.8
+    },
+    {
+      "group": "7-8h",
+      "female": 6.4,
+      "male": 4.3
+    },
+    {
+      "group": "8-9h",
+      "female": 8.4,
+      "male": 6.7
+    },
+    {
+      "group": ">=9h",
+      "female": 15.4,
+      "male": 11.9
+    }
+  ],
+  "income": [
+    {
+      "group": "<1.0",
+      "female": 20.0,
+      "male": 12.0
+    },
+    {
+      "group": "1.0-1.99",
+      "female": 13.6,
+      "male": 8.4
+    },
+    {
+      "group": "2.0-2.99",
+      "female": 9.0,
+      "male": 6.1
+    },
+    {
+      "group": "3.0-3.99",
+      "female": 5.7,
+      "male": 4.1
+    },
+    {
+      "group": ">=4.0",
+      "female": 5.1,
+      "male": 2.7
+    }
+  ],
+  "models": [
+    {
+      "name": "logistic",
+      "roc_auc": 0.816,
+      "lo": 0.792,
+      "hi": 0.84,
+      "pr_auc": 0.313,
+      "sensitivity_default": 8.4,
+      "sensitivity_tuned": 80.8,
+      "ppv_tuned": 0.166,
+      "threshold": 0.0561
+    },
+    {
+      "name": "random_forest",
+      "roc_auc": 0.818,
+      "lo": 0.793,
+      "hi": 0.841,
+      "pr_auc": 0.317,
+      "sensitivity_default": 0.1,
+      "sensitivity_tuned": 80.1,
+      "ppv_tuned": 0.172,
+      "threshold": 0.0736
+    },
+    {
+      "name": "lightgbm",
+      "roc_auc": 0.816,
+      "lo": 0.792,
+      "hi": 0.84,
+      "pr_auc": 0.313,
+      "sensitivity_default": 7.9,
+      "sensitivity_tuned": 79.3,
+      "ppv_tuned": 0.159,
+      "threshold": 0.0424
+    }
+  ],
+  "delong": {
+    "logistic_vs_random_forest": {
+      "auc_a": 0.8139818481473011,
+      "auc_b": 0.8105766483133149,
+      "difference": 0.003405199833986239,
+      "se": 0.004283161795744835,
+      "z": 0.795020126806599,
+      "p_value": 0.4266017945219598,
+      "weighted": false
+    },
+    "logistic_vs_lightgbm": {
+      "auc_a": 0.8139818481473011,
+      "auc_b": 0.8123208185496795,
+      "difference": 0.0016610295976215994,
+      "se": 0.005004268221837744,
+      "z": 0.3319225756871223,
+      "p_value": 0.7399477229581976,
+      "weighted": false
+    },
+    "random_forest_vs_lightgbm": {
+      "auc_a": 0.8105766483133149,
+      "auc_b": 0.8123208185496795,
+      "difference": -0.0017441702363646394,
+      "se": 0.0043336260637635736,
+      "z": -0.4024736354040432,
+      "p_value": 0.6873354875833328,
+      "weighted": false
+    }
+  },
+  "temporal": {
+    "logistic": {
+      "roc_auc": 0.793,
+      "drop": 0.023
+    },
+    "random_forest": {
+      "roc_auc": 0.794,
+      "drop": 0.024
+    },
+    "lightgbm": {
+      "roc_auc": 0.786,
+      "drop": 0.03
+    }
+  },
+  "treatment_gap": {
+    "n_analysed": 37191,
+    "n_symptomatic": 3312,
+    "coverage_all_adults": 13.2,
+    "coverage_symptomatic": 37.5,
+    "coverage_symptomatic_ci": [
+      35.1,
+      39.9
+    ],
+    "coverage_not_symptomatic": 11.1,
+    "untreated_share": 62.5,
+    "widest_disparity": {
+      "stratum": "health_insurance",
+      "spread": 28.4,
+      "highest": {
+        "group": "Covered",
+        "n": 2486,
+        "coverage": 43.8,
+        "ci_low": 40.9,
+        "ci_high": 46.8,
+        "suppressed": false
+      },
+      "lowest": {
+        "group": "Not covered",
+        "n": 822,
+        "coverage": 15.4,
+        "ci_low": 12.2,
+        "ci_high": 18.5,
+        "suppressed": false
+      }
+    },
+    "strata": {
+      "pir_bin": [
+        {
+          "group": "<1.0",
+          "n": 1084,
+          "coverage": 31.3,
+          "ci_low": 27.0,
+          "ci_high": 35.6,
+          "suppressed": false
+        },
+        {
+          "group": "1.0-1.99",
+          "n": 955,
+          "coverage": 39.4,
+          "ci_low": 34.9,
+          "ci_high": 44.0,
+          "suppressed": false
+        },
+        {
+          "group": "2.0-2.99",
+          "n": 383,
+          "coverage": 34.3,
+          "ci_low": 28.3,
+          "ci_high": 40.3,
+          "suppressed": false
+        },
+        {
+          "group": "3.0-3.99",
+          "n": 195,
+          "coverage": 45.3,
+          "ci_low": 38.7,
+          "ci_high": 51.9,
+          "suppressed": false
+        },
+        {
+          "group": ">=4.0",
+          "n": 320,
+          "coverage": 45.4,
+          "ci_low": 38.4,
+          "ci_high": 52.4,
+          "suppressed": false
+        }
+      ],
+      "health_insurance": [
+        {
+          "group": "Covered",
+          "n": 2486,
+          "coverage": 43.8,
+          "ci_low": 40.9,
+          "ci_high": 46.8,
+          "suppressed": false
+        },
+        {
+          "group": "Not covered",
+          "n": 822,
+          "coverage": 15.4,
+          "ci_low": 12.2,
+          "ci_high": 18.5,
+          "suppressed": false
+        }
+      ],
+      "sex": [
+        {
+          "group": "Female",
+          "n": 2105,
+          "coverage": 41.2,
+          "ci_low": 38.1,
+          "ci_high": 44.3,
+          "suppressed": false
+        },
+        {
+          "group": "Male",
+          "n": 1207,
+          "coverage": 30.8,
+          "ci_low": 27.1,
+          "ci_high": 34.4,
+          "suppressed": false
+        }
+      ],
+      "race_ethnicity": [
+        {
+          "group": "Mexican American",
+          "n": 483,
+          "coverage": 21.5,
+          "ci_low": 17.4,
+          "ci_high": 25.6,
+          "suppressed": false
+        },
+        {
+          "group": "Non-Hispanic Black",
+          "n": 768,
+          "coverage": 24.9,
+          "ci_low": 22.0,
+          "ci_high": 27.7,
+          "suppressed": false
+        },
+        {
+          "group": "Non-Hispanic White",
+          "n": 1368,
+          "coverage": 44.3,
+          "ci_low": 40.9,
+          "ci_high": 47.7,
+          "suppressed": false
+        },
+        {
+          "group": "Other Hispanic",
+          "n": 436,
+          "coverage": 24.1,
+          "ci_low": 20.4,
+          "ci_high": 27.9,
+          "suppressed": false
+        },
+        {
+          "group": "Other Race (incl. Multi-racial)",
+          "n": 257,
+          "coverage": 33.1,
+          "ci_low": 26.7,
+          "ci_high": 39.5,
+          "suppressed": false
+        }
+      ],
+      "education": [
+        {
+          "group": "9-11th grade",
+          "n": 683,
+          "coverage": 33.3,
+          "ci_low": 29.0,
+          "ci_high": 37.5,
+          "suppressed": false
+        },
+        {
+          "group": "College graduate or above",
+          "n": 339,
+          "coverage": 39.0,
+          "ci_low": 32.4,
+          "ci_high": 45.7,
+          "suppressed": false
+        },
+        {
+          "group": "High school graduate/GED",
+          "n": 819,
+          "coverage": 38.1,
+          "ci_low": 33.1,
+          "ci_high": 43.2,
+          "suppressed": false
+        },
+        {
+          "group": "Less than 9th grade",
+          "n": 468,
+          "coverage": 24.2,
+          "ci_low": 19.4,
+          "ci_high": 29.0,
+          "suppressed": false
+        },
+        {
+          "group": "Some college or AA degree",
+          "n": 1000,
+          "coverage": 41.6,
+          "ci_low": 37.8,
+          "ci_high": 45.4,
+          "suppressed": false
+        }
+      ]
+    },
+    "caveat": "Antidepressant use is an upper bound on treatment for depression: some of these drugs are prescribed for pain, migraine or smoking cessation, while psychotherapy without medication is not captured. The untreated share is therefore at least this large."
+  },
+  "deployed": {
+    "female": {
+      "roc_auc": 0.808,
+      "calibration": "sigmoid"
+    },
+    "male": {
+      "roc_auc": 0.805,
+      "calibration": "sigmoid"
+    }
+  }
+}

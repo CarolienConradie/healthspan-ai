@@ -1,0 +1,59 @@
+{
+  "headline": "Across US adults (NHANES 2005 to March 2020), 7.8% report elevated depressive symptoms (PHQ-9 >= 10): 9.8% of women vs 5.7% of men. The strongest association in both sexes is being told by a doctor that you have trouble sleeping (women OR 3.44, men OR 5.34), followed by income and the number of chronic conditions. Sleep duration is also U-shaped - both short (<6h) and very long (>=9h) sleep carry a higher likelihood than the 7-8 hour trough - but it is one of several factors rather than the strongest.",
+  "key_findings": [
+    "Women exceed men in every age, income, education and sleep group.",
+    "A doctor-told sleep complaint is the strongest adjusted association in both sexes, and is notably stronger in men.",
+    "Sleep duration is U-shaped: both short and very long sleep carry higher prevalence than the 7-8 hour trough.",
+    "The socioeconomic gradient (income and education) is steeper than any behavioural factor measured.",
+    "Not currently smoking is the second-strongest adjusted association in women, ahead of physical activity and sleep duration.",
+    "The sleep x sex interaction is significant, which is why women and men are modelled as separate populations."
+  ],
+  "limitations": [
+    "Cross-sectional NHANES data: associations are not causal.",
+    "Self-reported sleep, activity, smoking and conditions.",
+    "The grouped Explorer and findings tables report naive weighted confidence intervals (no PSU/strata adjustment), so they are slightly too narrow; regressions and the headline estimate are design-adjusted.",
+    "PHQ-9 >= 10 indicates elevated symptoms, not a clinical diagnosis."
+  ],
+  "figures": [
+    {
+      "file": "sleep_vs_phq.png",
+      "title": "Sleep and elevated depressive symptoms, by sex",
+      "caption": "Prevalence of PHQ-9 >= 10 by usual hours of sleep, shown separately for women and men. The U-shape holds in both sexes: women <6h 15.4%, 7-8h 6.6%, >=9h 15.3%; men <6h 7.6%, 7-8h 4.3%, >=9h 11.5%. The trough sits at 7-8 hours in both, and women exceed men at every sleep duration. Bars show weighted prevalence with 95% CIs."
+    },
+    {
+      "file": "pa_vs_phq.png",
+      "title": "Physical activity and elevated depressive symptoms, by sex",
+      "caption": "Prevalence by physical-activity domain (GPAQ), separately for women and men. Meeting the activity threshold in each domain is associated with lower prevalence in both sexes. Any activity (any of five GPAQ domains): women 8.9% vs 13.9% inactive; men 5.3% vs 9.6% inactive (respondents who did not complete the activity block are excluded). The gap is largest for the recreation domains."
+    },
+    {
+      "file": "lifestyle_vs_phq.png",
+      "title": "Smoking, drinking and elevated depressive symptoms, by sex",
+      "caption": "Smoking shows a strong dose-like gradient in both sexes: daily smokers 21.3% (women) and 11.6% (men) vs never-smokers 7.5% and 4.5%. Drinking is J-shaped in both: never 14.1% / 7.9%, daily 7.4% / 4.5%, 1-2x/yr 15.1% / 9.1% (women / men)."
+    },
+    {
+      "file": "demographics_vs_phq.png",
+      "title": "Demographics and elevated depressive symptoms, by sex",
+      "caption": "Prevalence by age, education and income, separately for women and men. Both sexes peak in middle age (women 11.2% at 50-59, men 7.0%) and are lowest at 70-80 (7.0% / 4.5%). Education and income gradients are steep in both: <9th grade 16.5% (women) / 9.8% (men) vs college+ 4.7% / 2.9%; income <1.0 20.0% / 12.1% vs >=4.0 5.2% / 2.9%. Women exceed men at every level."
+    },
+    {
+      "file": "health_vs_phq.png",
+      "title": "Health conditions and elevated depressive symptoms, by sex",
+      "caption": "Prevalence by BMI, diabetes and number of chronic conditions, separately for women and men. The condition-count gradient is the strongest in both sexes: 0 conditions 6.1% (women) / 4.1% (men), rising steeply with each additional condition. BMI (obese II+ 13.9% / 8.1% vs normal 7.0% / 7.1%) and diabetes (16.5% / 9.0% vs no 9.0% / 5.4%) also show clear gradients."
+    },
+    {
+      "file": "phq_prevalence_by_cycle.png",
+      "title": "Prevalence by survey cycle, by sex",
+      "caption": "Weighted prevalence across the analytic 2005 to March 2020 cycles, separately for women and men. Women's prevalence (6.5-11.5%) exceeds men's (4.3-6.8%) in every cycle, with no clear trend in either sex. The 2021-2023 cycle is shown in the Explorer as a reference-only surface."
+    },
+    {
+      "file": "weighted_age_sex.png",
+      "title": "Prevalence by age and sex",
+      "caption": "Weighted prevalence by age group, shown separately for women and men. The female curve sits above the male curve at every age, and both rise to a peak around ages 50-59 (women 11.2%, men 7.0%) before declining. Shaded bands are 95% CIs."
+    },
+    {
+      "file": "missingness_heatmap.png",
+      "title": "Missingness by cycle",
+      "caption": "Fraction of respondents missing each variable in each cycle; 1.0 means the variable was not collected in that cycle. This visualises why some features (e.g. sleep items) are only defined in certain cycles."
+    }
+  ]
+}

@@ -13,6 +13,7 @@
 #> make -n all       show what would run, and in what order
 #> make data         download + validate + clean + merge
 #> make models       train through to the model card
+#> make static-data  export the API's read responses for the static demo
 #> make check        lint, backend tests, frontend tests and build
 #> make clean        remove derived artifacts (keeps the raw download)
 #> make distclean    also remove the ~300 MB raw NHANES download
@@ -43,9 +44,9 @@ CONFIG := configs/pipeline.yaml configs/variables.yaml
 FEATURES := src/features/build_features.py
 SPLITS := src/models/splits.py $(FEATURES)
 
-.PHONY: all data analysis models app check clean distclean help
+.PHONY: all data analysis models static-data app check clean distclean help
 
-all: models $(REPORTS)/model_cards/model_cards.md
+all: models $(REPORTS)/model_cards/model_cards.md static-data
 
 help:
 	@sed -n 's/^#> //p' $(MAKEFILE_LIST)
@@ -143,6 +144,24 @@ $(REPORTS)/model_cards/model_cards.md: $(ARTIFACTS)/metrics.json \
                                        src/models/model_card.py
 	healthspan-model-card
 
+# --------------------------------------------------------- static demo
+
+# Every read-only API response, as JSON the static frontend serves instead of
+# an API (npm run build:static). Committed, like the browser-scoring weights,
+# because Vercel cannot regenerate it without the data. The prerequisites are
+# everything the read routes open; `--check` in CI covers the code side.
+STATIC := app/frontend/public/data/manifest.json
+
+static-data: $(STATIC)
+
+$(STATIC): $(DATA) $(CONFIG) $(REPORTS)/eda/eda_summary.json \
+           $(REPORTS)/eda/adjusted_model_female.csv $(REPORTS)/eda/treatment_gap.json \
+           $(ARTIFACTS)/train_summary.json $(ARTIFACTS)/metrics.json \
+           $(ARTIFACTS)/sex_models_metrics.json $(ARTIFACTS)/temporal_metrics.json \
+           $(ARTIFACTS)/fairness_report.csv $(EXPLAIN)/global_importance.json \
+           $(wildcard app/backend/*.py)
+	$(PY) -m app.backend.static_export
+
 # ----------------------------------------------------------------- app
 
 app:
@@ -152,6 +171,7 @@ app:
 
 check:
 	ruff check src/ app/ tests/
+	$(PY) -m app.backend.static_export --check
 	pytest tests -q -p no:warnings --cov=src --cov=app --cov-fail-under=45
 	cd app/frontend && npm run lint && npm test && npm run build
 

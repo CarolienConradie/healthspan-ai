@@ -33,6 +33,13 @@ jobs:
       - name: Lint
         run: ruff check src/ app/ tests/
 
+      # The static demo's JSON is exported from the live API on a machine with
+      # the data and committed, because CI and Vercel have neither. What CI can
+      # check is the code side: fail if the code behind those responses changed
+      # since the export, a route was added, or a file was edited by hand.
+      - name: Static export is current
+        run: python -m app.backend.static_export --check
+
       # The NHANES data and trained artifacts are not committed (hundreds of MB),
       # so tests needing them skip here (see tests/conftest.py) and the gate is
       # set to what is provable without them. tests/test_pipeline_smoke.py still
@@ -76,6 +83,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Build (static demo)
+        run: npm run build:static
 
   docker:
     name: Docker image builds and serves

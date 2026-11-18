@@ -233,6 +233,8 @@ def test_explorer_suppresses_cells_too_small_to_estimate():
         assert row["suppressed"] is True, f"small cell published: {row}"
         assert row["estimate"] is None
         assert row["ci_low"] is None and row["ci_high"] is None
+        # For a one-respondent cell the weighted total is that person's weight.
+        assert row["weighted_n"] is None, f"small cell leaks its weight: {row}"
         assert row["n"] is not None, "the denominator must stay visible"
 
     for row in records:

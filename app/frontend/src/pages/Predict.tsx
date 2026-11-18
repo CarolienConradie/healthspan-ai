@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Card } from "../components";
-import { api } from "../lib/api";
+import { STATIC_DATA, api } from "../lib/api";
 import { CATEGORIES, CONDITIONS, type Persona, type PredictResponse } from "../lib/types";
 import female from "../model/female.json";
 import male from "../model/male.json";
@@ -21,6 +21,9 @@ import { scoreProfile, type ModelSpec } from "../lib/score";
  * The two paths agree to 1e-16 on 400 held-out profiles and 60 whole profiles;
  * `score.parity.test.ts` and `features.test.ts` fail the build if they stop
  * agreeing. See `src/models/export_web.py`.
+ *
+ * The static demo (STATIC_DATA) has no API at all, so there the browser score
+ * is the whole answer and the page says which parts need the full app.
  */
 const LOCAL_MODELS: Record<string, ModelSpec> = {
   Female: female as ModelSpec,
@@ -248,6 +251,9 @@ export default function Predict() {
         // simply waits for the server as it always did.
         setLocalProbability(null);
       }
+      // No server to ask: the browser score is the answer, and the panel says
+      // what the full app would add.
+      if (STATIC_DATA) return;
 
       const response = await api.predict(profile);
       setResult(response);
@@ -502,7 +508,14 @@ export default function Predict() {
                 This number came from the deployed model&rsquo;s own weights,
                 running locally — it is the same arithmetic the API does, and
                 the two are tested to agree to 1e-10.{" "}
-                {busy ? (
+                {STATIC_DATA ? (
+                  <>
+                    This is the static demo, which has no server, so the SHAP
+                    explanation, population percentile, screening cut-off and
+                    design-based interval are not shown here. Running the full
+                    app from the repository adds them.
+                  </>
+                ) : busy ? (
                   <>
                     Fetching the explanation, the population comparison and the
                     uncertainty interval from the API, which may be waking from
