@@ -1,0 +1,43 @@
+{
+  "design_effect": 2.6,
+  "design_effect_components": {
+    "clustering": 1.254,
+    "effective_n": 20030.634,
+    "total": 2.329,
+    "weighting": 1.857
+  },
+  "design_se": 0.2238,
+  "mean_age": 47.6,
+  "n_analytic_outcome": 37191,
+  "n_elevated": 3312,
+  "n_respondents": 43412,
+  "prevalence_ci": [
+    7.34,
+    8.23
+  ],
+  "prevalence_ci_female": [
+    9.14,
+    10.42
+  ],
+  "prevalence_ci_male": [
+    5.22,
+    6.14
+  ],
+  "prevalence_ci_naive": [
+    7.43,
+    8.14
+  ],
+  "prevalence_female_pct": 9.78,
+  "prevalence_male_pct": 5.68,
+  "replicate_ci": [
+    7.37,
+    8.2
+  ],
+  "replicate_design_effect": 2.33,
+  "replicate_method": "rao-wu-rescaled-bootstrap",
+  "replicate_n": 200,
+  "replicate_se": 0.212,
+  "singleton_strata": 0,
+  "variance_methods_agree_within_pct": 5.3,
+  "weighted_prevalence_pct": 7.78
+}

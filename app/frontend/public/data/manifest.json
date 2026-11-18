@@ -1,0 +1,66 @@
+{
+  "note": "Written by `python -m app.backend.static_export` from the live API routes. Do not edit by hand; `--check` compares these hashes.",
+  "code_fingerprint": "72b988e13968916a4e693fe694cbc45096ff4ea8c623fbc03f1283b828148e41",
+  "routes": {
+    "/api/dataset": {
+      "file": "api/dataset.json",
+      "bytes": 827,
+      "sha256": "a9765725ac7c6d29867783f28e5ede68d017c3b331bff8037e5914422eedf22f"
+    },
+    "/api/dataset/by_sex": {
+      "file": "api/dataset/by_sex.json",
+      "bytes": 1622,
+      "sha256": "d0a8690ed8cab1a6f130941934ceba0b6f4351cc55c3080b407e7a932f331d15"
+    },
+    "/api/explorer": {
+      "file": "api/explorer.json",
+      "bytes": 84524,
+      "sha256": "7a94de23a65c1fa57f3bb1ce2d1b63150bdd18dec0bd8b7914e1b84ec7ad4eab"
+    },
+    "/api/models/metrics": {
+      "file": "api/models/metrics.json",
+      "bytes": 8744,
+      "sha256": "85c2195fc6a42989c883f2557400c5a2d47af5dfa5a07cceb795740642df4452"
+    },
+    "/api/models/summary": {
+      "file": "api/models/summary.json",
+      "bytes": 801,
+      "sha256": "671aff7405e2ba0f488ea4748815aea63a08d8a9d096d944e9850ef508d6ef32"
+    },
+    "/api/models/fairness": {
+      "file": "api/models/fairness.json",
+      "bytes": 24713,
+      "sha256": "f76bce3077955b9e99fb2df452bbedbda78ba815cbaf92fbdfc814ea04418f92"
+    },
+    "/api/models/importance": {
+      "file": "api/models/importance.json",
+      "bytes": 3909,
+      "sha256": "94acb84b899d22741e7a00c05b0dcfa3dfd3fd2f44130634d403839bec58877f"
+    },
+    "/api/predict/personas": {
+      "file": "api/predict/personas.json",
+      "bytes": 2115,
+      "sha256": "e700c0471a3f74aee2fb05d3477c0acde99bf6233ac736ae6614f368e4ab50a1"
+    },
+    "/api/findings": {
+      "file": "api/findings.json",
+      "bytes": 16674,
+      "sha256": "2c87eedc5bcdb00286a347a89dd53576c7081147607bea3253c5981a438647f6"
+    },
+    "/api/research": {
+      "file": "api/research.json",
+      "bytes": 5133,
+      "sha256": "c798f2e00be5637872fed1f9c2d70f9d4b65ee3b7601b5380e6dbed9b168c3bd"
+    },
+    "/api/methodology": {
+      "file": "api/methodology.json",
+      "bytes": 1955,
+      "sha256": "c41a12b669a26a3e9a1c9081772ca2ad1572e39ecd8c77e4136c78bfdff17219"
+    },
+    "/api/ethics": {
+      "file": "api/ethics.json",
+      "bytes": 1428,
+      "sha256": "6e27516c39dabecc71172bed65dcedfa5193334bad772cd38c4e61a9b74445bf"
+    }
+  }
+}

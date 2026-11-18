@@ -332,7 +332,17 @@ ensembles are excluded from the image via `.dockerignore`.
 
 - Backend: `docker build -t healthspan-api .` then any container host; a Render
   blueprint is included (`render.yaml`).
-- Frontend: Vercel (`app/frontend/vercel.json`; set `VITE_API_BASE` to the API URL).
+- Frontend: Vercel (`app/frontend/vercel.json`), as a **static demo with no API**
+  (`npm run build:static`). Every page except What-if only reads, so
+  `make static-data` asks the live API for each of its 12 read responses and writes
+  them to `app/frontend/public/data/` (~150 KB, ~38 KB gzipped); the static build
+  reads those files instead of `/api/...`. They are committed because Vercel has no
+  data to regenerate them from. CI runs `python -m app.backend.static_export
+  --check`, which fails if the code behind those responses changed since the export,
+  and the export refuses to write anything but aggregates: no respondent IDs, no
+  per-person arrays, no filesystem paths, and no estimate or weighted total for a
+  cell under 80 respondents. To point the full app at a hosted API instead, build
+  with `npm run build` and set `VITE_API_BASE` to the API URL.
 - CI: GitHub Actions — `ruff` + `pytest` with a 45% coverage floor, Vitest + the
   frontend build, a Docker image that must boot and serve, and a check that the build
   context ships every file the API reads.
@@ -353,8 +363,11 @@ ensembles are excluded from the image via `.dockerignore`.
   instead of the median all fail the build.
 - Not hosted yet: the image and blueprint are ready, but no Render service or Vercel
   project exists, so the app runs from a local checkout. The frontend is now
-  deployable on its own — it carries the model — so a static host alone gives a
-  working demo.
+  deployable on its own — it carries the model and the exported responses — so a
+  static host alone gives a working demo. What only the API can give is the
+  What-if page's SHAP explanation, population percentile, screening cut-off and
+  design-based interval; the static demo shows the browser-scored probability and
+  says so.
 
 `GET /api/ready` reports which artifacts are present, so a deployment missing its
 models returns an actionable 503 rather than a stack trace.

@@ -1,0 +1,79 @@
+{
+  "overall_prevalence_pct": 7.78,
+  "sex": {
+    "Female": {
+      "prevalence_pct": 9.78,
+      "ci_low": 9.24,
+      "ci_high": 10.32,
+      "n": 18954,
+      "n_positive": 2105
+    },
+    "Male": {
+      "prevalence_pct": 5.68,
+      "ci_low": 5.24,
+      "ci_high": 6.12,
+      "n": 18237,
+      "n_positive": 1207
+    }
+  },
+  "associations": {
+    "Female": {
+      "Trouble sleeping (OR)": {
+        "or": 3.46,
+        "ci_low": 3.0,
+        "ci_high": 3.99
+      },
+      "Physical activity (OR)": {
+        "or": 0.69,
+        "ci_low": 0.57,
+        "ci_high": 0.83
+      },
+      "Sleep hours (OR / h)": {
+        "or": 0.54,
+        "ci_low": 0.44,
+        "ci_high": 0.67
+      },
+      "Per extra condition (OR)": {
+        "or": 1.23,
+        "ci_low": 1.16,
+        "ci_high": 1.31
+      },
+      "Income-to-poverty ratio (OR)": {
+        "or": 0.85,
+        "ci_low": 0.81,
+        "ci_high": 0.89
+      }
+    },
+    "Male": {
+      "Trouble sleeping (OR)": {
+        "or": 5.34,
+        "ci_low": 4.43,
+        "ci_high": 6.44
+      },
+      "Physical activity (OR)": {
+        "or": 0.74,
+        "ci_low": 0.59,
+        "ci_high": 0.94
+      },
+      "Sleep hours (OR / h)": {
+        "or": 0.61,
+        "ci_low": 0.51,
+        "ci_high": 0.74
+      },
+      "Per extra condition (OR)": {
+        "or": 1.34,
+        "ci_low": 1.23,
+        "ci_high": 1.45
+      },
+      "Income-to-poverty ratio (OR)": {
+        "or": 0.83,
+        "ci_low": 0.77,
+        "ci_high": 0.88
+      }
+    }
+  },
+  "sources": [
+    "app/backend/explorer_data.py",
+    "data/processed/analytical_dataset.parquet"
+  ]
+}

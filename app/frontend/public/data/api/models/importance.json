@@ -1,0 +1,166 @@
+{
+  "lightgbm": [
+    {
+      "feature": "cat__told_trouble_sleeping_Yes",
+      "mean_abs_shap": 0.5498292934
+    },
+    {
+      "feature": "num__poverty_income_ratio",
+      "mean_abs_shap": 0.4772116095
+    },
+    {
+      "feature": "cat__sex_Male",
+      "mean_abs_shap": 0.1917634564
+    },
+    {
+      "feature": "num__sleep_hours",
+      "mean_abs_shap": 0.17348797470000002
+    },
+    {
+      "feature": "num__age_years",
+      "mean_abs_shap": 0.1609163512
+    },
+    {
+      "feature": "cat__marital_status_Married",
+      "mean_abs_shap": 0.1479028714
+    },
+    {
+      "feature": "cat__education_College graduate or above",
+      "mean_abs_shap": 0.1361231011
+    },
+    {
+      "feature": "cat__smoking_status_Not at all",
+      "mean_abs_shap": 0.1276906605
+    },
+    {
+      "feature": "num__pa_total_met_min",
+      "mean_abs_shap": 0.1256287734
+    },
+    {
+      "feature": "num__condition_count",
+      "mean_abs_shap": 0.1105051905
+    },
+    {
+      "feature": "num__systolic_bp",
+      "mean_abs_shap": 0.1073784494
+    },
+    {
+      "feature": "num__bmi",
+      "mean_abs_shap": 0.09341762940000001
+    },
+    {
+      "feature": "cat__daytime_sleepiness_Rarely (1x/month)",
+      "mean_abs_shap": 0.09173376550000001
+    },
+    {
+      "feature": "bin__condition_arthritis",
+      "mean_abs_shap": 0.081366749
+    },
+    {
+      "feature": "cat__daytime_sleepiness_Never",
+      "mean_abs_shap": 0.0753760006
+    },
+    {
+      "feature": "num__waist_circumference",
+      "mean_abs_shap": 0.0729054985
+    },
+    {
+      "feature": "num__sedentary_minutes",
+      "mean_abs_shap": 0.070730662
+    },
+    {
+      "feature": "cat__race_ethnicity_Non-Hispanic White",
+      "mean_abs_shap": 0.0683698501
+    },
+    {
+      "feature": "num__diastolic_bp",
+      "mean_abs_shap": 0.0643858078
+    },
+    {
+      "feature": "num__drinking_frequency",
+      "mean_abs_shap": 0.0521327935
+    }
+  ],
+  "logistic": [
+    {
+      "feature": "cat__told_trouble_sleeping_Yes",
+      "mean_abs_shap": 0.5290509896
+    },
+    {
+      "feature": "num__poverty_income_ratio",
+      "mean_abs_shap": 0.27470210500000003
+    },
+    {
+      "feature": "cat__education_College graduate or above",
+      "mean_abs_shap": 0.2560787706
+    },
+    {
+      "feature": "cat__smoking_status_Not at all",
+      "mean_abs_shap": 0.2107154248
+    },
+    {
+      "feature": "num__age_years",
+      "mean_abs_shap": 0.2000948968
+    },
+    {
+      "feature": "num__condition_count",
+      "mean_abs_shap": 0.19671386130000001
+    },
+    {
+      "feature": "cat__sex_Male",
+      "mean_abs_shap": 0.19199849830000001
+    },
+    {
+      "feature": "cat__marital_status_Married",
+      "mean_abs_shap": 0.160453548
+    },
+    {
+      "feature": "cat__daytime_sleepiness_Never",
+      "mean_abs_shap": 0.1561901771
+    },
+    {
+      "feature": "cat__race_ethnicity_Non-Hispanic White",
+      "mean_abs_shap": 0.131843273
+    },
+    {
+      "feature": "bin__pa_any_active",
+      "mean_abs_shap": 0.11255364250000001
+    },
+    {
+      "feature": "cat__education_Some college or AA degree",
+      "mean_abs_shap": 0.1033607665
+    },
+    {
+      "feature": "num__sedentary_minutes",
+      "mean_abs_shap": 0.0898698279
+    },
+    {
+      "feature": "num__diastolic_bp",
+      "mean_abs_shap": 0.08765734530000001
+    },
+    {
+      "feature": "num__drinking_frequency",
+      "mean_abs_shap": 0.0742592454
+    },
+    {
+      "feature": "bin__condition_arthritis",
+      "mean_abs_shap": 0.07168010400000001
+    },
+    {
+      "feature": "cat__diabetes_status_No",
+      "mean_abs_shap": 0.07116877120000001
+    },
+    {
+      "feature": "num__sleep_hours",
+      "mean_abs_shap": 0.07096860690000001
+    },
+    {
+      "feature": "cat__race_ethnicity_Mexican American",
+      "mean_abs_shap": 0.06406624770000001
+    },
+    {
+      "feature": "num__systolic_bp",
+      "mean_abs_shap": 0.06390091290000001
+    }
+  ]
+}
