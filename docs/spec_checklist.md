@@ -31,7 +31,7 @@ the end of Phase 9 — several items below were revised after the initial build
 ## 3. EDA + statistics
 
 - [x] Weighted EDA tables (`reports/eda/*.csv`) and summary JSON.
-- [x] 8 publication-style figures (`reports/figures/*.png`).
+- [x] Publication-style figures (`reports/figures/*.png`).
 - [x] Weighted logistic: univariate ORs, adjusted model, interactions.
 - [x] Weight normalisation fix (frequency weights rescaled to analytic N).
 - [x] Findings document: `reports/research_report/eda_statistics_findings.md`.
@@ -84,8 +84,8 @@ page and their old routes redirect into it rather than 404.
 
 ## 7. Tests + quality
 
-- [x] `pytest`: 133 tests (pipeline, EDA/stats, features/models, app contracts,
-      artifact/deployment contracts).
+- [x] `pytest`: `make check` runs the suite (pipeline, EDA/stats, features/models,
+      app contracts, artifact/deployment contracts).
 - [x] `ruff check` clean across `src/`, `app/`, `tests/`.
 - [x] Frontend `tsc` + `vite build` clean.
 
@@ -112,6 +112,8 @@ Resolved since v1:
 - ~~Model fitted unweighted; weighted SEs not PSU/strata cluster-adjusted.~~
   Weights are now applied to estimation *and* model fitting, with design-based
   variance via Taylor linearization on PSU/strata (design effect ~2.6).
+- ~~Interactions were read from stale prose rather than the generated table.~~
+  They now come from `reports/eda/interactions.csv`; none is significant.
 
 Still open:
 
@@ -121,5 +123,4 @@ Still open:
 - Biomarkers (HbA1c, HDL, hs-CRP, grip) and labor-force status are in the pooled
   dataset for the Explorer and treatment-gap analysis but not used as ML features.
 - `sleep_hours_weekend` (2017-2018 only) excluded from models.
-- Replicate-weight variance is not implemented.
 - Port 8001 must be free (or proxy target updated) to run backend + frontend together.

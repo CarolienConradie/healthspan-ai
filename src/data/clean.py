@@ -21,7 +21,6 @@ from src.utils.logging import get_logger
 
 log = get_logger(__name__)
 
-PHQ_MAX_TOTAL = 27
 PHQ_ELEVATED_THRESHOLD = 10  # Kroenke et al. 2001: >=10 indicates moderate-severity symptoms
 ADULT_MIN_AGE = 20  # analytic cohort: adults only (DPQ/PHQ administered to 20+)
 
@@ -35,10 +34,6 @@ _ALQ_UNIT_TO_DAYS = {1: 365.25, 2: 52.14, 3: 12, 4: 1.0}
 # Days/year -> ALQ121-style ordinal frequency (0=never, 1=every day, 10=1-2x/year).
 _ALQ_DAYS_BINS = [-1, 0.5, 2.5, 6.5, 11.5, 20.5, 45.5, 75.5, 180.5, 260.5, 300.5, np.inf]
 _ALQ_DAYS_LABELS = [0, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
-
-# ALQ121 category -> midpoint days per year (2017-2020 harmonisation).
-_ALQ121_DAYS_MIDPOINT = {0: 0.0, 1: 365.0, 2: 260.0, 3: 182.0, 4: 104.0, 5: 52.0,
-                         6: 30.0, 7: 12.0, 8: 9.0, 9: 4.5, 10: 1.5}
 
 
 def _as_numeric_map(value_map: dict) -> dict:
@@ -264,10 +259,3 @@ def clean_cycle(cfg: ProjectConfig, cycle: Cycle) -> pd.DataFrame:
     out = out[out["age_years"] >= ADULT_MIN_AGE].reset_index(drop=True)
     log.info("Cycle %s cleaned: %s adults 20+", cycle.label, len(out))
     return out
-
-
-def clean_all_cycles(cfg: ProjectConfig) -> list[pd.DataFrame]:
-    frames = [clean_cycle(cfg, cycle) for cycle in cfg.cycles]
-    for cycle, frame in zip(cfg.cycles, frames, strict=True):
-        log.info("Cycle %s cleaned: %s rows, %s cols", cycle.label, len(frame), len(frame.columns))
-    return frames

@@ -30,7 +30,3 @@ def processed_metadata() -> Path:
 
 def missingness_report() -> Path:
     return processed_dir() / "missingness_report.csv"
-
-
-def leakage_report() -> Path:
-    return processed_dir() / "leakage_audit.json"

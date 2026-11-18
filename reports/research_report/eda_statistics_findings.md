@@ -137,14 +137,14 @@ separately for women and men (same 25-parameter predictor set, sex term removed)
 
 | Predictor | Women | Men |
 |---|---|---|
-| Told trouble sleeping | **3.44** (3.00-3.99) | **5.34** (4.43-6.44) |
+| Told trouble sleeping | **3.46** (3.00-3.99) | **5.34** (4.43-6.44) |
 | Any physical activity | **0.69** (0.61-0.79) | **0.74** (0.62-0.89) |
 | Sleep hours (per hour) | 0.54 (0.47-0.63) | 0.61 (0.53-0.71) |
 | Condition count (per condition) | 1.23 (1.17-1.29) | 1.33 (1.26-1.41) |
 | Poverty income ratio (per unit) | 0.85 (0.82-0.88) | 0.83 (0.78-0.88) |
 
 - **Trouble sleeping is the strongest adjusted association in both sexes**, and is
-  notably stronger in men (5.34 vs 3.44).
+  notably stronger in men (5.34 vs 3.46).
 - Sleep remains U-shaped in both sexes (the quadratic term is significant in both).
 - Physical activity is similarly protective in both sexes (0.69 vs 0.74).
 - The deployed ML model therefore fits and dispatches to a separate model per sex.
@@ -153,13 +153,14 @@ separately for women and men (same 25-parameter predictor set, sex term removed)
 
 | Test | Term | OR | p |
 |---|---|---|---|
-| Sleep x sex | male: sleep_hours | 1.065 | 0.011 |
-| PA x sex | male: any-active | 0.866 | 0.100 |
-| Sleep x PA | sleep_hours: any-active | 1.052 | 0.041 |
+| Sleep x sex | male: sleep_hours | 1.065 | 0.167 |
+| PA x sex | male: any-active | 0.870 | 0.213 |
+| Sleep x PA | sleep_hours: any-active | 1.047 | 0.258 |
 
-Sleep-sex (the male sleep slope is slightly flatter) and sleep-PA interactions are
-nominally significant; the PA-sex interaction is not. Multiple-testing caveat applies
-(3 tests, two with p<0.05).
+None of the three interaction tests reaches conventional significance (smallest
+p = 0.17), so they do not justify separate models on statistical grounds. The
+stratified models are a modelling choice made because prevalence and marginal
+associations differ between women and men.
 
 ## Limitations
 

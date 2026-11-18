@@ -11,6 +11,7 @@ venv/
 .ruff_cache/
 .pytest_cache/
 .coverage
+coverage.xml
 coverage/
 htmlcov/
 hypothesis/
@@ -26,8 +27,6 @@ data/external/*
 !data/external/.gitkeep
 
 # Models / artifacts
-/models/
-!/models/.gitkeep
 artifacts/
 
 # Environment
@@ -36,9 +35,7 @@ artifacts/
 
 # Node
 node_modules/
-frontend/node_modules/
 app/frontend/node_modules/
-dist/
 *.tsbuildinfo
 .next/
 app/frontend/.next/

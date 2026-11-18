@@ -26,6 +26,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from app.backend.content import RESEARCH
 from src.utils.paths import REPO_ROOT, reports_dir
 
 README = (REPO_ROOT / "README.md").read_text()
@@ -66,6 +67,38 @@ def test_readme_odds_ratios_match_the_artifacts(label, filename, term, quoted):
         f"{label}: artifact says {actual:.4f} (-> {actual:.2f}), README quotes {quoted}"
     )
     assert _readme_has(f"{quoted:.2f}"), f"{label}: {quoted} no longer appears in README.md"
+
+
+def test_api_research_headline_quotes_the_current_female_or():
+    """The API headline is served verbatim by the static demo; pin it too."""
+    quoted = _or("adjusted_model_female.csv", "told_trouble_sleeping")
+    assert f"OR {quoted:.2f}" in re.sub(r"\s+", " ", RESEARCH["headline"])
+
+
+def test_no_prose_calls_a_null_sleep_sex_interaction_significant():
+    """Stratification is a modelling choice, not a proven interaction."""
+    interactions = pd.read_csv(EDA / "interactions.csv")
+    row = interactions.loc[interactions["test"] == "sleep_x_sex"]
+    assert len(row) == 1
+    pvalue = float(row.iloc[0]["pvalue"])
+    if pvalue < 0.05:
+        pytest.skip("the interaction is significant now; rewrite the prose deliberately")
+
+    sources = {
+        "content.py": " ".join(RESEARCH["key_findings"]),
+        "ethics.md": ETHICS,
+        "research_report.md": (
+            REPO_ROOT / "reports/research_report/eda_statistics_findings.md"
+        ).read_text(),
+        "sex_models.py": (REPO_ROOT / "src/models/sex_models.py").read_text(),
+    }
+    for name, text in sources.items():
+        assert "interaction is significant" not in text, (
+            f"{name} calls a non-significant interaction significant"
+        )
+        assert f"p = {pvalue:.2f}" in text, (
+            f"{name} must quote p = {pvalue:.2f} from the committed interaction table"
+        )
 
 
 def test_readme_prevalence_matches_the_design_based_summary():

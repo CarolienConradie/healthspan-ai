@@ -35,10 +35,6 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-# Outcome prevalence above which the odds ratio meaningfully overstates the
-# risk ratio and the square-root conversion is warranted.
-RARE_OUTCOME_THRESHOLD = 0.15
-
 
 @dataclass(frozen=True)
 class EValue:

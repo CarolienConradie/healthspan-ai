@@ -87,8 +87,6 @@ export default function Methods() {
             <Section title="What we counted as symptoms" body={m.target} />
             <Section title="What we measured" body={m.features} />
             <Section title="Models" body={m.models} />
-            <Section title="Weighting" body={m.weighting} />
-            <Section title="Validation" body={m.validation} />
           </div>
         </Card>
       )}

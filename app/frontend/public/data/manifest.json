@@ -1,6 +1,6 @@
 {
   "note": "Written by `python -m app.backend.static_export` from the live API routes. Do not edit by hand; `--check` compares these hashes.",
-  "code_fingerprint": "72b988e13968916a4e693fe694cbc45096ff4ea8c623fbc03f1283b828148e41",
+  "code_fingerprint": "5df1045fdd1150cc95bd5636ee0e3d539fd38073e187ac48af3084ee408b7790",
   "routes": {
     "/api/dataset": {
       "file": "api/dataset.json",
@@ -49,8 +49,8 @@
     },
     "/api/research": {
       "file": "api/research.json",
-      "bytes": 5133,
-      "sha256": "c798f2e00be5637872fed1f9c2d70f9d4b65ee3b7601b5380e6dbed9b168c3bd"
+      "bytes": 5240,
+      "sha256": "aab404b8ae18c4395814150c5760406b3ba937ecc9efbea739ae3c977112a393"
     },
     "/api/methodology": {
       "file": "api/methodology.json",

@@ -9,7 +9,6 @@ import type {
   ModelMetrics,
   Persona,
   PredictResponse,
-  TrainSummary,
 } from "./types";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -41,9 +40,7 @@ export const api = {
   dataset: () => get<DatasetSummary>("/api/dataset"),
   datasetBySex: () => get<DatasetBySex>("/api/dataset/by_sex"),
   explorer: () => get<ExplorerRecord[]>("/api/explorer"),
-  figure: (name: string) => `${BASE}/api/figures/${name}`,
   modelMetrics: () => get<Record<string, ModelMetrics>>("/api/models/metrics"),
-  trainSummary: () => get<Record<string, TrainSummary> & { cv_auc: Record<string, number> }>("/api/models/summary"),
   fairness: () => get<FairnessRow[]>("/api/models/fairness"),
   importance: () => get<Record<"logistic" | "lightgbm", ImportanceRow[]>>("/api/models/importance"),
   predict: (profile: unknown) =>

@@ -118,14 +118,6 @@ reference_files:
 
 base_url: "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/{year}/DataFiles/{file}.XPT"
 
-# Directory layout (relative to repo root unless overridden via env DATA_DIR).
-directories:
-  raw: "data/raw"
-  interim: "data/interim"
-  processed: "data/processed"
-  external: "data/external"
-  models: "models"
-
 # Pooled sampling weights per NHANES Analytic Guidelines: 2-year cycles use
 # WTMEC2YR scaled by duration/total_years; the 2017-March 2020 pre-pandemic file
 # uses WTMECPRP scaled by 3.2/total_years (NCHS Series 2 No. 190).

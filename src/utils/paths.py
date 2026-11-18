@@ -2,8 +2,8 @@
 
 Paths honour the DATA_DIR / ARTIFACTS_DIR environment variables (and the
 per-layer RAW_DIR / INTERIM_DIR / PROCESSED_DIR / EXTERNAL_DIR overrides); see
-.env.example. They fall back to the repository-relative defaults in
-configs/pipeline.yaml.
+.env.example. They fall back to repository-relative data/ and artifacts/
+directories.
 """
 
 from __future__ import annotations

@@ -18,24 +18,6 @@ import statsmodels.formula.api as smf
 from src.analysis.eda import OUTCOME, WEIGHT
 from src.analysis.survey import cluster_ids, has_design_columns
 
-COMPLETE_PREDICTORS = [
-    "age_years",
-    "sex",
-    "race_ethnicity",
-    "education",
-    "poverty_income_ratio",
-    "sleep_hours",
-    "told_trouble_sleeping",
-    "pa_any_active",
-    "sedentary_minutes",
-    "smoking_status",
-    "drinking_frequency",
-    "bmi",
-    "diabetes_status",
-    "condition_count",
-    "health_insurance",
-]
-
 
 def _coerce_target(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()

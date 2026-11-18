@@ -31,11 +31,10 @@ from src.models import threshold
 from src.models.splits import RANDOM_STATE
 from src.models.train import ARTIFACT_DIR, _model
 from src.models.uncertainty import bootstrap_ci, delong_test
-from src.utils.paths import figures_dir, model_cards_dir
+from src.utils.paths import figures_dir
 
 MODELS = ("logistic", "random_forest", "lightgbm")
 FIG_DIR = figures_dir()
-MODEL_CARD_DIR = model_cards_dir()
 
 
 def _metrics(

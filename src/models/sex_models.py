@@ -1,9 +1,10 @@
 """Sex-stratified models: a separate calibrated logistic per sex.
 
-Prevalence and associations differ materially between women and men (and the
-sleep x sex interaction is significant), so the deployed estimator is fitted
-independently on each sex and the API dispatches to the model matching the
-profile's sex (see ``app/backend/inference.py``).
+Prevalence and associations differ materially between women and men, while the
+sleep x sex interaction test is not significant (p = 0.17). The deployed
+estimator is fitted independently on each sex as a modelling choice for subgroup
+accuracy, and the API dispatches to the model matching the profile's sex (see
+``app/backend/inference.py``).
 
 Both models are derived from the *shared* canonical split, not from their own
 independent splits. Each sex model trains on the female (or male) slice of the

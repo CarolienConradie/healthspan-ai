@@ -92,9 +92,6 @@ class ProjectConfig:
     def analytic_cycle_labels(self) -> list[str]:
         return [c.label for c in self.analytic_cycles()]
 
-    def is_analytic(self, cycle_label: str) -> bool:
-        return cycle_label not in self.dataset_only_cycles
-
     @property
     def pooled_total_years(self) -> float:
         return sum(c.duration for c in self.analytic_cycles())
@@ -119,14 +116,6 @@ class ProjectConfig:
         """Resolve the raw column for a clean variable in a given cycle."""
         spec = self.variables[clean]
         return spec.by_cycle.get(cycle_label, spec.source)
-
-    def file_for(self, component: str, cycle: Cycle) -> str:
-        stem = self.components[component]
-        return cycle.file_name(stem)
-
-    def variable_specs(self, domain: str | None = None) -> list[VariableSpec]:
-        return [v for v in self.variables.values() if domain is None or v.domain == domain]
-
 
 def load_config(path: Path | None = None, variables_file: Path | None = None) -> ProjectConfig:
     pipeline_path = path or config_path()

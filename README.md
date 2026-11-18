@@ -218,11 +218,13 @@ Full details: `reports/research_report/eda_statistics_findings.md` and
 
 ### 1. Environment
 
-Python ≥ 3.11 with the dependencies in `pyproject.toml` / `requirements.txt`:
+Python ≥ 3.11. Install the project itself, not just its dependencies: the
+`healthspan-*` stage commands below are console scripts declared in
+`pyproject.toml`, and `requirements.txt` alone does not put them on PATH.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -e ".[dev]"   # console scripts + test/lint/tuning tools
 ```
 
 ### 2. Rebuild everything, or just what went stale

@@ -57,10 +57,20 @@ describe("api in static mode", () => {
     const fetchMock = serveExportedFiles();
     const { api } = await load<ApiModule>("./lib/api");
     // Every reader on the client, so a new method without an export fails here.
-    const readers = Object.entries(api).filter(
-      ([name]) => name !== "predict" && name !== "figure",
-    );
-    expect(readers.length).toBeGreaterThanOrEqual(12);
+    const readers = Object.entries(api).filter(([name]) => name !== "predict");
+    expect(readers.map(([name]) => name)).toEqual([
+      "dataset",
+      "datasetBySex",
+      "explorer",
+      "modelMetrics",
+      "fairness",
+      "importance",
+      "personas",
+      "findings",
+      "research",
+      "methodology",
+      "ethics",
+    ]);
     for (const [name, read] of readers) {
       await expect((read as () => Promise<unknown>)(), name).resolves.toBeTruthy();
     }

@@ -80,12 +80,6 @@ export interface DelongResult {
   p_value: number;
 }
 
-export interface TrainSummary {
-  train_rows: number;
-  test_rows: number;
-  features: number;
-}
-
 export interface FairnessRow {
   model: string;
   subgroup: string;

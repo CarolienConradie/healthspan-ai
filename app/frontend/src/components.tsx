@@ -12,7 +12,7 @@ export function useFetch<T>(fn: () => Promise<T>): {
   useEffect(() => {
     fn()
       .then(setData)
-      .catch((e: Error) => setError(e.message))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -25,16 +25,14 @@ export function Card({
   eyebrow,
   aside,
   children,
-  className = "",
 }: {
   title?: string;
   eyebrow?: string;
   aside?: ReactNode;
   children: ReactNode;
-  className?: string;
 }) {
   return (
-    <section className={`card ${className}`}>
+    <section className="card">
       {(title || eyebrow || aside) && (
         <div className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6">
           <div>
@@ -84,12 +82,11 @@ export function Alert({
   kind,
   children,
 }: {
-  kind: "error" | "info" | "warning";
+  kind: "error" | "info";
   children: ReactNode;
 }) {
   const styles = {
     error: "border-rose-200 bg-rose-50 text-rose-700",
-    warning: "border-amber-200 bg-amber-50 text-amber-800",
     info: "border-brand-200 bg-brand-50 text-brand-800",
   };
   return (

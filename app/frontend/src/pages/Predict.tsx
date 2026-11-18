@@ -66,13 +66,6 @@ const DEFAULTS: Record<string, number | string> = {
   diastolic_bp: 80,
 };
 
-/**
- * Where a profile sits in the population, drawn as a position on a track.
- *
- * The point of this page is comparison, not a personal number: a bare
- * probability invites the reader to treat it as a verdict, whereas a position
- * among real respondents reads as what it is — a location in a distribution.
- */
 // "five of every six" reads better than a percentage, and has to follow the
 // model rather than sit in the copy: the ratio moves with the cut-off, which is
 // now chosen per sex.
@@ -100,6 +93,13 @@ export function hasInterval(
   return result.probability_lo != null && result.probability_hi != null;
 }
 
+/**
+ * Where a profile sits in the population, drawn as a position on a track.
+ *
+ * The point of this page is comparison, not a personal number: a bare
+ * probability invites the reader to treat it as a verdict, whereas a position
+ * among real respondents reads as what it is — a location in a distribution.
+ */
 function PercentileBar({ percentile }: { percentile: number }) {
   const clamped = Math.max(0, Math.min(100, percentile));
   return (

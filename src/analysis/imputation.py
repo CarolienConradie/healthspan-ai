@@ -32,7 +32,6 @@ with degrees of freedom from Barnard & Rubin (1999).
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -42,30 +41,6 @@ from sklearn.impute import IterativeImputer
 
 DEFAULT_IMPUTATIONS = 5
 DEFAULT_MAX_ITER = 10
-
-
-@dataclass(frozen=True)
-class PooledEstimate:
-    """A parameter pooled across imputations by Rubin's rules."""
-
-    term: str
-    estimate: float
-    se: float
-    ci_low: float
-    ci_high: float
-    fraction_missing_info: float
-    n_imputations: int
-
-    def as_dict(self) -> dict:
-        return {
-            "term": self.term,
-            "estimate": self.estimate,
-            "se": self.se,
-            "ci_low": self.ci_low,
-            "ci_high": self.ci_high,
-            "fraction_missing_info": self.fraction_missing_info,
-            "n_imputations": self.n_imputations,
-        }
 
 
 def missingness(df: pd.DataFrame, columns: list[str]) -> pd.DataFrame:

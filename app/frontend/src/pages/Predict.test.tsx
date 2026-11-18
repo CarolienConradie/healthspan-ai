@@ -36,11 +36,7 @@ function mockApi(result: Partial<PredictResponse> = {}) {
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
-      const body = url.includes("/personas")
-        ? []
-        : url.includes("/defaults")
-          ? { defaults: {}, note: "" }
-          : { ...RESULT, ...result };
+      const body = url.includes("/personas") ? [] : { ...RESULT, ...result };
       return Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
     }),
   );
@@ -130,7 +126,7 @@ describe("errors", () => {
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
         const url = String(input);
-        if (url.includes("/personas") || url.includes("/defaults")) {
+        if (url.includes("/personas")) {
           return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
         }
         return Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
@@ -291,12 +287,6 @@ describe("scoring without waiting for the API", () => {
         if (url.includes("/personas")) {
           return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
         }
-        if (url.includes("/defaults")) {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ defaults: {}, note: "" }),
-          });
-        }
         return pending.then(() => ({
           ok: true,
           json: () => Promise.resolve(RESULT),
@@ -327,12 +317,6 @@ describe("scoring without waiting for the API", () => {
         const url = String(input);
         if (url.includes("/personas")) {
           return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
-        }
-        if (url.includes("/defaults")) {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ defaults: {}, note: "" }),
-          });
         }
         return Promise.reject(new Error("API asleep"));
       }),

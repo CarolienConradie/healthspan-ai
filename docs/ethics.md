@@ -51,9 +51,11 @@ reports are written to avoid causal language.
 
 ## 4. Sex-stratified modelling
 
-Prevalence and associations differ materially between women and men, and the
-sleep × sex interaction is significant, so separate models are fitted per sex
-and the API dispatches on the profile's sex.
+Prevalence and associations differ materially between women and men, while the
+sleep × sex interaction is not statistically significant (p = 0.17). Separate
+models are therefore a modelling choice for subgroup accuracy and
+interpretability, not evidence of a demonstrated interaction; the API dispatches
+on the profile's sex.
 
 This is a modelling choice with an ethical cost, and it is worth being explicit
 about it. Stratifying improves accuracy for both groups and avoids a pooled
