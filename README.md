@@ -5,7 +5,7 @@ Explainable ML platform for sleep, lifestyle and depressive symptoms, built on p
 [![CI](https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/CarolienConradie/healthspan-ai/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-[Model card](reports/model_cards/model_cards.md) · [Analysis notebook](notebooks/01_exploratory_analysis.ipynb) · [Research report](reports/research_report/eda_statistics_findings.md) · [Ethics](docs/ethics.md)
+[Live demo](https://healthspan-ai-demo.vercel.app) · [Model card](reports/model_cards/model_cards.md) · [Analysis notebook](notebooks/01_exploratory_analysis.ipynb) · [Research report](reports/research_report/eda_statistics_findings.md) · [Ethics](docs/ethics.md)
 
 > **Status: work in progress — and a personal passion project.** This is research
 > I do in my own time, outside of client work, and it is ongoing rather than
@@ -361,13 +361,14 @@ ensembles are excluded from the image via `.dockerignore`.
   TypeScript. Max disagreement **1.1e-16** — machine epsilon. Flipping the
   sigmoid sign, dropping the `if_binary` one-hot rule or imputing with the mean
   instead of the median all fail the build.
-- Not hosted yet: the image and blueprint are ready, but no Render service or Vercel
-  project exists, so the app runs from a local checkout. The frontend is now
-  deployable on its own — it carries the model and the exported responses — so a
-  static host alone gives a working demo. What only the API can give is the
-  What-if page's SHAP explanation, population percentile, screening cut-off and
-  design-based interval; the static demo shows the browser-scored probability and
-  says so.
+- Hosting: the static demo is live at
+  [healthspan-ai-demo.vercel.app](https://healthspan-ai-demo.vercel.app) (Vercel
+  project `healthspan-ai-demo`, built from `app/frontend` with `npm run build:static`).
+  It carries the model and the exported responses, so it needs no API. The API
+  itself is not hosted yet: the image and Render blueprint are ready, but no
+  service exists. What only the API can give is the What-if page's SHAP
+  explanation, population percentile, screening cut-off and design-based
+  interval; the static demo shows the browser-scored probability and says so.
 
 `GET /api/ready` reports which artifacts are present, so a deployment missing its
 models returns an actionable 503 rather than a stack trace.
