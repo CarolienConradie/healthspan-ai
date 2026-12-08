@@ -313,7 +313,7 @@ export default function Predict() {
           </div>
           {(Object.keys(CATEGORIES) as (keyof typeof CATEGORIES)[]).map((key) => (
             <label key={key} className="block">
-              <span className="text-slate-600">{key.replace(/_/g, " ")}</span>
+              <span className="text-slate-600">{featureLabel(key)}</span>
               <select
                 className="mt-1 w-full border border-slate-300 rounded px-2 py-1.5 bg-white"
                 value={String(form[key] ?? CATEGORIES[key][0])}

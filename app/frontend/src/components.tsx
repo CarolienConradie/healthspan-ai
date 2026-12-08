@@ -154,7 +154,7 @@ export function IntervalPlot({
   const rowHeight = 46;
   const labelWidth = 150;
   const padRight = 24;
-  const axisHeight = 30;
+  const axisHeight = 50;
   const height = data.length * rowHeight + axisHeight;
   const plotWidth = width - labelWidth - padRight;
 
@@ -238,7 +238,7 @@ export function IntervalPlot({
 
       <text
         x={labelWidth + plotWidth / 2}
-        y={height - 1}
+        y={height - 6}
         textAnchor="middle"
         fontSize={12}
         fill="#64748b"

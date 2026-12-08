@@ -34,6 +34,9 @@ for (const { path, file, height, run } of targets) {
   const page = await browser.newPage({
     viewport: { width: 1440, height },
     deviceScaleFactor: 2,
+    // Fixed, so numbers the page formats itself (37,191) read the same on any
+    // machine. Number inputs still follow the OS region on macOS.
+    locale: "en-US",
   });
   await page.goto(`${base}${path}`, { waitUntil: "networkidle" });
 
