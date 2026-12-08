@@ -9,6 +9,7 @@ own responses.
 from __future__ import annotations
 
 import json
+import math
 
 import pytest
 
@@ -85,10 +86,12 @@ def test_committed_files_pass_the_audit():
 
 @requires_artifacts
 def test_export_equals_the_live_api():
-    """Each file is byte-for-byte what the API serves today.
+    """Each file holds what the API serves today.
 
     Fails locally when the data or models were rebuilt without re-exporting,
-    which the CI check cannot see.
+    which the CI check cannot see. Numbers are compared to 1e-9, not byte for
+    byte: a newer numpy or pandas sums in a different order and moves the
+    sixteenth digit, which is not a stale export.
     """
     from fastapi.testclient import TestClient
 
@@ -96,7 +99,26 @@ def test_export_equals_the_live_api():
 
     with TestClient(app) as client:
         for route in se.ROUTES:
-            served = se.serialise(client.get(route).json())
-            assert served == se.output_path(route).read_bytes(), (
+            served = client.get(route).json()
+            saved = json.loads(se.output_path(route).read_text())
+            assert _differences(served, saved) == [], (
                 f"{route} differs from the export — run `make static-data`"
             )
+
+
+def _differences(served, saved, path="") -> list[str]:
+    """Paths where two JSON values differ; floats count as equal to 1e-9."""
+    if isinstance(served, dict) and isinstance(saved, dict):
+        if served.keys() != saved.keys():
+            return [f"{path}: keys {sorted(served.keys() ^ saved.keys())}"]
+        return [d for k in served for d in _differences(served[k], saved[k], f"{path}.{k}")]
+    if isinstance(served, list) and isinstance(saved, list):
+        if len(served) != len(saved):
+            return [f"{path}: length {len(served)} != {len(saved)}"]
+        return [d for i, (a, b) in enumerate(zip(served, saved, strict=True)) for d in _differences(a, b, f"{path}[{i}]")]
+    if isinstance(served, float) or isinstance(saved, float):
+        if isinstance(served, (int, float)) and isinstance(saved, (int, float)) and math.isclose(served, saved, rel_tol=1e-9, abs_tol=1e-12):
+            return []
+    elif served == saved:
+        return []
+    return [f"{path}: {served!r} != {saved!r}"]
