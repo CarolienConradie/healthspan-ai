@@ -18,8 +18,7 @@
 > | `src/analysis/statistics.py`, `src/analysis/subgroup_analysis.py` | `src/analysis/stats.py`, `src/models/fairness.py` | Renamed during the build |
 >
 > Current state: [dataset selection](dataset_selection.md) for the data design,
-> the [README](../README.md) for results, and
-> [`spec_checklist.md`](spec_checklist.md) for what was delivered.
+> and the [README](../README.md) for results and what was delivered.
 
 ## 1. Discovery Summary (Phase 1)
 

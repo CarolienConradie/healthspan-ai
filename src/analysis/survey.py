@@ -137,27 +137,6 @@ def taylor_proportion(
     )
 
 
-def taylor_proportion_by(
-    df: pd.DataFrame, value_col: str, group_col: str, level: float = 0.95
-) -> pd.DataFrame:
-    """Design-based proportions for each level of ``group_col``.
-
-    Subgroup estimates use the full design (all strata and PSUs are retained,
-    with non-members contributing zero to the numerator), which is the correct
-    domain-estimation approach — subsetting the data first would drop PSUs and
-    understate the variance.
-    """
-    data = df[df[group_col].notna()]
-    rows = {}
-    for label, group in data.groupby(group_col, observed=True):
-        if group[value_col].notna().sum() == 0:
-            continue
-        rows[str(label)] = taylor_proportion(group, value_col, level=level).as_dict()
-    table = pd.DataFrame(rows).T
-    table.index.name = group_col
-    return table
-
-
 def cluster_ids(df: pd.DataFrame) -> np.ndarray:
     """Unique PSU identifiers for cluster-robust regression variance.
 

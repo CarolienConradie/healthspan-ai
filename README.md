@@ -167,7 +167,9 @@ split, so pooled and sex-specific models are directly comparable.
 | LightGBM | 0.816 [0.792–0.840] | 0.313 | 0.062 |
 
 - **No pair of models is statistically distinguishable** (DeLong, all p > 0.05).
-  The AUC ordering sits inside the noise, which is why the deployed model is the
+  Logistic regression and LightGBM only part in the fourth decimal (ROC-AUC
+  0.8159 vs 0.8164, Brier 0.06172 vs 0.06173), which is why their rows read the
+  same. The AUC ordering sits inside the noise, which is why the deployed model is the
   simplest and most interpretable of the three rather than the nominal top scorer.
 - **Threshold matters more than model choice.** At the default 0.5 cut-off these
   models recover ~8% of cases and the random forest predicts almost no positives
@@ -321,7 +323,7 @@ NHANES download.
 - `app/frontend` — React + TS + Tailwind SPA (7 pages; three legacy routes redirect).
 - `configs/` — pipeline + variable definitions (cycle gating, recodes,
   cross-cycle reference files).
-- `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [checklist](docs/spec_checklist.md), [60-second demo](docs/demo.md).
+- `docs/` — [implementation plan](docs/implementation_plan.md), [dataset selection](docs/dataset_selection.md), [ethics](docs/ethics.md), [60-second demo](docs/demo.md).
 - `reports/` — figures, model cards, research report.
 - `notebooks/` — narrative EDA notebook (executed, with outputs).
 - `artifacts/` — trained models, metrics, SHAP, MLflow runs (git-ignored).

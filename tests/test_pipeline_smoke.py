@@ -25,7 +25,6 @@ from src.models import threshold
 from src.models.uncertainty import bootstrap_ci, delong_test
 
 N_ROWS = 1200
-POSITIVE_RATE = 0.09
 
 _CATEGORICAL = {
     "sex": ["Female", "Male"],

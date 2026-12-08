@@ -13,7 +13,7 @@
  */
 
 /** MET scores from the NHANES GPAQ appendix. */
-export const PA_MET: Record<string, number> = {
+const PA_MET: Record<string, number> = {
   pa_vigorous_work: 8.0,
   pa_moderate_work: 4.0,
   pa_walk_bicycle: 4.0,
@@ -21,10 +21,10 @@ export const PA_MET: Record<string, number> = {
   pa_moderate_recreation: 4.0,
 };
 
-export const PA_DOMAINS = Object.keys(PA_MET);
+const PA_DOMAINS = Object.keys(PA_MET);
 
 /** Condition flags, in the order the feature matrix lists them. */
-export const CONDITION_KEYS = [
+const CONDITION_KEYS = [
   "asthma",
   "arthritis",
   "congestive_heart_failure",
