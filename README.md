@@ -412,4 +412,4 @@ models returns an actionable 503 rather than a stack trace.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License for the code — see [LICENSE](LICENSE). NHANES data is public domain and not covered by it — see [DATA_LICENSE.md](DATA_LICENSE.md).
