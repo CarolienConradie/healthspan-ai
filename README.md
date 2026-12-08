@@ -13,9 +13,9 @@ Explainable ML platform for sleep, lifestyle and depressive symptoms, built on p
 > against their artifacts by the test suite, but the model is still being
 > extended, and the cohort is US-only.
 >
-> It is one of several projects I work on. The rest stay private while they are
-> in flight — I am happy to walk through any of them, or share read-only access,
-> on request.
+> It is one of several projects I work on. More of them go public through
+> December; any still private I am happy to walk through, or share read-only
+> access to, on request.
 
 ---
 
