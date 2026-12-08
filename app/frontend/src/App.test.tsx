@@ -78,6 +78,20 @@ describe("legacy routes", () => {
 });
 
 describe("routing", () => {
+  it("shows a not-found page, not an empty one, for an unknown address", () => {
+    renderAt("/no-such-page");
+    // The route's sr-only h1 names it for screen readers; the card says it on screen.
+    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /go to the home page/i })).toHaveAttribute("href", "/");
+    expect(document.title).toBe("Page not found · HealthSpan AI");
+  });
+
+  it("titles a page the same with or without a trailing slash", () => {
+    renderAt("/research/");
+    expect(document.title).toBe("Findings · HealthSpan AI");
+  });
+
   it("renders the What-if page at /predict, not the home page", () => {
     renderAt("/predict");
     expect(

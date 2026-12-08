@@ -23,6 +23,28 @@ const GROUPINGS = [
   "condition_count",
 ] as const;
 
+// What each grouping is called in the dropdown. The keys are the column names
+// in the explorer export, which read as code ("pir_bin") rather than English.
+const GROUPING_LABELS: Record<(typeof GROUPINGS)[number], string> = {
+  cycle: "Survey cycle",
+  sex: "Sex",
+  age_group: "Age group",
+  race_ethnicity: "Race and ethnicity",
+  education: "Education",
+  marital_status: "Marital status",
+  pir_bin: "Household income (poverty ratio)",
+  sleep_bin: "Sleep per night",
+  snoring_frequency: "Snoring",
+  snort_stop_breathing_frequency: "Snorting or stopping breathing in sleep",
+  told_trouble_sleeping: "Told a doctor about trouble sleeping",
+  daytime_sleepiness: "Daytime sleepiness",
+  smoking_status: "Smoking",
+  drinking_frequency: "Drinking",
+  diabetes_status: "Diabetes",
+  bmi_bin: "BMI",
+  condition_count: "Number of chronic conditions",
+};
+
 const SEX_OPTIONS = [
   { key: "All", label: "All adults" },
   { key: "Female", label: "Women" },
@@ -93,7 +115,7 @@ export default function Explorer() {
             >
               {groupings.map((g) => (
                 <option key={g} value={g}>
-                  {g}
+                  {GROUPING_LABELS[g]}
                 </option>
               ))}
             </select>

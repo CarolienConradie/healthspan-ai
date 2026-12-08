@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Card } from "./components";
 import Explorer from "./pages/Explorer";
 import Fairness from "./pages/Fairness";
 import Home from "./pages/Home";
@@ -43,11 +44,28 @@ const PAGE_TITLES: Record<string, string> = {
 
 function PageHeading() {
   const { pathname } = useLocation();
-  const name = PAGE_TITLES[pathname] ?? "HealthSpan AI";
+  // "/research/" renders the same page as "/research", so it gets the same title.
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const name = PAGE_TITLES[path] ?? "Page not found";
   useEffect(() => {
     document.title = `${name} · HealthSpan AI`;
   }, [name]);
   return <h1 className="sr-only">{name}</h1>;
+}
+
+// Any other address: a mistyped or outdated link would otherwise open on an
+// empty page under the nav, with nothing to say what went wrong.
+function NotFound() {
+  return (
+    <Card title="Page not found">
+      <p className="text-sm leading-relaxed text-ink-500">
+        There is nothing at this address. The link may be mistyped or out of date.
+      </p>
+      <Link to="/" className="mt-3 inline-block text-sm font-medium text-brand-700 hover:text-brand-800">
+        Go to the home page &rarr;
+      </Link>
+    </Card>
+  );
 }
 
 function Logo() {
@@ -134,6 +152,7 @@ export default function App() {
           <Route path="/methodology" element={<Navigate to="/methods" replace />} />
           <Route path="/ethics" element={<Navigate to="/methods" replace />} />
           <Route path="/data" element={<Navigate to="/methods" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
 
