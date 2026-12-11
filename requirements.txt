@@ -1,4 +1,4 @@
-# HealthSpan AI — Python dependencies
+# HealthSpan — Python dependencies
 # Lower bounds only, mirroring pyproject.toml; kept in sync manually. These are
 # not pins: a fresh install resolves to current releases, so a model pickled
 # against an older scikit-learn may warn or fail to load. Pin exact versions

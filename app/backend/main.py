@@ -1,4 +1,4 @@
-"""HealthSpan AI FastAPI backend."""
+"""HealthSpan FastAPI backend."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from src.utils.paths import (
 )
 
 app = FastAPI(
-    title="HealthSpan AI API",
+    title="HealthSpan API",
     description="Explainable ML on NHANES 2005-2023, models trained on 2005-2020 "
     "(research/education only).",
     version="0.1.0",

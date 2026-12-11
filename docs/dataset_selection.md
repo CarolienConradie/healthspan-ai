@@ -1,8 +1,8 @@
-# HealthSpan AI — Dataset Selection Document
+# HealthSpan — Dataset Selection Document
 
 ## 1. Purpose
 
-Document the source datasets, variable domains, harmonisation rules and exclusions for the HealthSpan AI research question:
+Document the source datasets, variable domains, harmonisation rules and exclusions for the HealthSpan research question:
 
 > Can sleep, physical activity, sedentary behaviour, lifestyle, demographic, socioeconomic and health factors predict elevated depressive symptoms in a large population dataset — and which factors are most strongly associated?
 

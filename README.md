@@ -1,4 +1,4 @@
-# HealthSpan AI
+# HealthSpan
 
 Explainable ML platform for sleep, lifestyle and depressive symptoms, built on public NHANES data — per-sex models, SHAP explanations and fairness reporting.
 

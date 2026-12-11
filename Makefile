@@ -1,4 +1,4 @@
-# Reproduce HealthSpan AI from zero, or from wherever you stopped.
+# Reproduce HealthSpan from zero, or from wherever you stopped.
 #
 # The pipeline was previously 15 console scripts whose only ordering was the
 # order they appeared in the README. That is a dependency graph kept in a

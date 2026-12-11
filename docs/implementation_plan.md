@@ -1,4 +1,4 @@
-# HealthSpan AI — Implementation Plan
+# HealthSpan — Implementation Plan
 
 > **Historical document.** This is the plan as written at the start of the
 > project, kept because it records what was intended and why. It is *not* a

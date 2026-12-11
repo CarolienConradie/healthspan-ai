@@ -41,7 +41,7 @@ export default function Home() {
 
   return (
     <div className="space-y-6">
-      <Card title="What is HealthSpan AI?" eyebrow="Research & education">
+      <Card title="What is HealthSpan?" eyebrow="Research & education">
         <p className="text-sm leading-relaxed text-ink-500">
           An explainable machine-learning platform exploring how sleep, physical
           activity, lifestyle, socioeconomic position and health relate to

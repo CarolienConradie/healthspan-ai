@@ -1,4 +1,4 @@
-# HealthSpan AI — pipeline configuration
+# HealthSpan — pipeline configuration
 # Central source of truth for cycles, files and endpoints.
 
 # NHANES cycles pooled into the analytical dataset (verified against CDC docs).

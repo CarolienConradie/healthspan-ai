@@ -9,7 +9,7 @@ description = "An explainable ML platform for exploring relationships between sl
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "HealthSpan AI contributors" }]
+authors = [{ name = "HealthSpan contributors" }]
 keywords = ["data-science", "machine-learning", "explainable-ai", "nhanes", "health", "sleep", "mental-health"]
 classifiers = [
     "Development Status :: 3 - Alpha",

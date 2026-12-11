@@ -1,4 +1,4 @@
-# Model Cards — HealthSpan AI
+# Model Cards — HealthSpan
 
 *Generated from the committed artifacts by `healthspan-model-card`. Do not edit by hand.*
 

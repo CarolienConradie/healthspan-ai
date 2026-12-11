@@ -52,7 +52,7 @@ def build() -> str:
     lines: list[str] = []
     add = lines.append
 
-    add("# Model Cards — HealthSpan AI")
+    add("# Model Cards — HealthSpan")
     add("")
     # Deliberately carries no generation date. The card is committed, so the
     # date made a fresh run differ from the committed copy every single day —

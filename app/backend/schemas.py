@@ -1,4 +1,4 @@
-"""Pydantic request/response schemas for the HealthSpan AI API."""
+"""Pydantic request/response schemas for the HealthSpan API."""
 
 from __future__ import annotations
 

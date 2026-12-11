@@ -45,7 +45,7 @@ function PageHeading() {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const name = PAGE_TITLES[path] ?? "Page not found";
   useEffect(() => {
-    document.title = `${name} · HealthSpan AI`;
+    document.title = `${name} · HealthSpan`;
   }, [name]);
   return <h1 className="sr-only">{name}</h1>;
 }
@@ -98,7 +98,7 @@ export default function App() {
             <Logo />
             <div>
               <p className="text-base font-bold leading-tight tracking-tight text-ink-900">
-                HealthSpan <span className="text-brand-700">AI</span>
+                Health<span className="text-brand-700">Span</span>
               </p>
               <p className="text-[11px] text-ink-600">
                 NHANES 2005&ndash;2023 &middot; research &amp; education

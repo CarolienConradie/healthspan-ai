@@ -173,7 +173,7 @@ METHODOLOGY = {
 
 ETHICS = {
     "disclaimer": (
-        "HealthSpan AI is a research and education tool. It estimates the "
+        "HealthSpan is a research and education tool. It estimates the "
         "population-level likelihood of elevated depressive symptoms from "
         "self-reported survey data. It does not diagnose, screen, or provide "
         "medical advice, and it should never be used for treatment, insurance, "

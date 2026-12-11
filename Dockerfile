@@ -1,4 +1,4 @@
-# Multi-stage build for the HealthSpan AI API.
+# Multi-stage build for the HealthSpan API.
 #
 # Model artifacts are produced by the training pipeline and are not committed
 # (see .gitignore), so they are baked into the image at build time from a

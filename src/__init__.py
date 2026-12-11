@@ -1,1 +1,1 @@
-"""HealthSpan AI package."""
+"""HealthSpan package."""

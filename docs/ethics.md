@@ -1,6 +1,6 @@
 # Ethics, limitations and responsible use
 
-HealthSpan AI models the association between sleep, physical activity,
+HealthSpan models the association between sleep, physical activity,
 socioeconomic position, chronic conditions and **elevated depressive symptoms**
 (PHQ-9 ≥ 10) in a large public health survey. Mental health is a sensitive
 domain and survey data carries real limits, so this document states plainly

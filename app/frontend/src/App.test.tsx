@@ -83,17 +83,17 @@ describe("routing", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /go to the home page/i })).toHaveAttribute("href", "/");
-    expect(document.title).toBe("Page not found · HealthSpan AI");
+    expect(document.title).toBe("Page not found · HealthSpan");
   });
 
   it("titles a page the same with or without a trailing slash", () => {
     renderAt("/research/");
-    expect(document.title).toBe("Findings · HealthSpan AI");
+    expect(document.title).toBe("Findings · HealthSpan");
   });
 
   it("sends the removed What-if address to the Models page", () => {
     renderAt("/predict");
-    expect(document.title).toBe("Models · HealthSpan AI");
+    expect(document.title).toBe("Models · HealthSpan");
     expect(screen.queryByRole("heading", { name: "Build a profile" })).not.toBeInTheDocument();
   });
 });
