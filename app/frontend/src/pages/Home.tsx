@@ -227,11 +227,7 @@ export default function Home() {
         <p className="mt-4 text-sm leading-relaxed text-ink-500">
           Sleep duration is also U-shaped &mdash; short (&lt;6h) and very long
           (&ge;9h) sleep both carry a higher likelihood than the 7-8 hour trough
-          &mdash; but it is one of several factors, not the strongest. Use the{" "}
-          <a href="/predict" className="font-medium text-brand-700 hover:text-brand-800">
-            What-if
-          </a>{" "}
-          page to explore a synthetic profile with live explanations.
+          &mdash; but it is one of several factors, not the strongest.
         </p>
       </Card>
     </div>

@@ -1,7 +1,7 @@
 """Export every read-only API response as JSON, for a dashboard with no server.
 
 The public demo is a static site: a free host that serves files, with no API to
-wake from sleep. Every page except the What-if form only ever reads, so each of
+wake from sleep. Every page only ever reads, so each of
 those reads can be answered by a file written ahead of time. This module writes
 those files.
 
@@ -41,9 +41,8 @@ from pathlib import Path
 from src.analysis.eda import MIN_RELIABLE_N
 from src.utils.paths import REPO_ROOT
 
-# Every GET route the frontend reads, in api.ts order. /api/predict is a POST
-# and needs the server (SHAP, percentile, interval); the What-if page scores in
-# the browser instead. /api/figures is not read by any page.
+# Every GET route the frontend reads, in api.ts order. The API's predict routes
+# and /api/figures are not read by any page.
 ROUTES: tuple[str, ...] = (
     "/api/dataset",
     "/api/dataset/by_sex",
@@ -52,7 +51,6 @@ ROUTES: tuple[str, ...] = (
     "/api/models/summary",
     "/api/models/fairness",
     "/api/models/importance",
-    "/api/predict/personas",
     "/api/findings",
     "/api/research",
     "/api/methodology",

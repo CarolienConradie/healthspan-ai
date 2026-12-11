@@ -22,7 +22,7 @@ function renderAt(path: string) {
 }
 
 describe("navigation", () => {
-  it("offers exactly the six destinations, in reading order", () => {
+  it("offers exactly the five destinations, in reading order", () => {
     renderAt("/");
     const nav = screen.getAllByRole("navigation")[0];
     const labels = Array.from(nav.querySelectorAll("a")).map((a) =>
@@ -33,7 +33,6 @@ describe("navigation", () => {
       "Findings",
       "Explore data",
       "Models",
-      "What-if",
       "Methods",
     ]);
   });
@@ -92,10 +91,9 @@ describe("routing", () => {
     expect(document.title).toBe("Findings · HealthSpan AI");
   });
 
-  it("renders the What-if page at /predict, not the home page", () => {
+  it("sends the removed What-if address to the Models page", () => {
     renderAt("/predict");
-    expect(
-      screen.getByRole("heading", { name: "Build a profile" }),
-    ).toBeInTheDocument();
+    expect(document.title).toBe("Models · HealthSpan AI");
+    expect(screen.queryByRole("heading", { name: "Build a profile" })).not.toBeInTheDocument();
   });
 });

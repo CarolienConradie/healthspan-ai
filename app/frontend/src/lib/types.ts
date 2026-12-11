@@ -114,43 +114,6 @@ export interface ImportanceRow {
   mean_abs_shap: number;
 }
 
-export interface ExplanationItem {
-  feature: string;
-  value: number | string | null;
-  contribution: number;
-}
-
-export interface PredictResponse {
-  probability: number;
-  predicted_elevated: boolean;
-  explanation: ExplanationItem[];
-  disclaimer: string;
-  /** Share of held-out respondents of the same sex with a lower predicted risk. */
-  percentile: number;
-  /** Median predicted risk for that sex, so the number has a reference point. */
-  population_median: number;
-  /** The tuned screening cut-off actually used, not 0.5. */
-  screening_threshold: number;
-  /** People flagged per 1,000 screened at that cut-off. */
-  flagged_per_1000: number;
-  /** How many of those flagged actually have elevated symptoms. */
-  found_per_1000: number;
-  /**
-   * Design-based interval on the estimate, from Rao-Wu replicate weights.
-   * Null when the replicate artifacts are absent — the probability is still
-   * served without them.
-   *
-   * This is uncertainty about the *model* under the survey's sampling design,
-   * not a range for an individual's outcome. `interval_meaning` carries the
-   * API's own wording for that distinction and should be shown with it.
-   */
-  probability_lo: number | null;
-  probability_hi: number | null;
-  interval_method: string | null;
-  interval_replicates: number | null;
-  interval_meaning: string | null;
-}
-
 export interface ResearchFigure {
   file: string;
   title: string;
@@ -172,77 +135,6 @@ export interface ContentBlock {
   privacy?: string;
   harms?: string;
   sources?: string[];
-}
-
-export const CATEGORIES = {
-  sex: ["Female", "Male"],
-  race_ethnicity: [
-    "Mexican American",
-    "Other Hispanic",
-    "Non-Hispanic White",
-    "Non-Hispanic Black",
-    "Other Race (incl. Multi-racial)",
-  ],
-  education: [
-    "Less than 9th grade",
-    "9-11th grade",
-    "High school graduate/GED",
-    "Some college or AA degree",
-    "College graduate or above",
-  ],
-  marital_status: [
-    "Married",
-    "Widowed",
-    "Divorced",
-    "Separated",
-    "Never married",
-    "Living with partner",
-  ],
-  told_trouble_sleeping: ["No", "Yes"],
-  daytime_sleepiness: [
-    "Never",
-    "Rarely (1x/month)",
-    "Sometimes (2-4x/month)",
-    "Often (5-15x/month)",
-    "Almost always (16-30x/month)",
-  ],
-  snoring_frequency: [
-    "Never",
-    "Rarely (1-2 nights/week)",
-    "Occasionally (3-4 nights/week)",
-    "Frequently (5+ nights/week)",
-  ],
-  snort_stop_breathing_frequency: [
-    "Never",
-    "Rarely (1-2 nights/week)",
-    "Occasionally (3-4 nights/week)",
-    "Frequently (5+ nights/week)",
-  ],
-  smoking_status: ["Every day", "Some days", "Not at all"],
-  diabetes_status: ["No", "Yes", "Borderline"],
-} as const;
-
-export const CONDITIONS = [
-  "asthma",
-  "arthritis",
-  "congestive_heart_failure",
-  "coronary_heart_disease",
-  "angina",
-  "heart_attack",
-  "stroke",
-  "emphysema",
-  "chronic_bronchitis",
-  "liver",
-  "thyroid",
-  "gout",
-  "cancer",
-] as const;
-
-export interface Persona {
-  id: string;
-  label: string;
-  summary: string;
-  profile: Record<string, number | string | string[]>;
 }
 
 export interface EffectEstimate {

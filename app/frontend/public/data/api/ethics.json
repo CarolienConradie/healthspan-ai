@@ -1,7 +1,7 @@
 {
   "disclaimer": "HealthSpan AI is a research and education tool. It estimates the population-level likelihood of elevated depressive symptoms from self-reported survey data. It does not diagnose, screen, or provide medical advice, and it should never be used for treatment, insurance, or employment decisions.",
   "privacy": "NHANES is public data released by the CDC/NCHS. All records are de-identified; no personal data is stored by this application.",
-  "individual_use": "The what-if page runs the model on profiles you build, but it is a demonstration of the model's mechanism, not an assessment of a person. At the screening cut-off the model flags roughly 366 people per 1,000 to find 63 with elevated symptoms, so five of every six flagged do not have them. It reports where a profile sits relative to survey respondents rather than issuing a verdict, and it is not a test.",
+  "individual_use": "The app does not score individual people. A model like this can be run on one profile, but that only shows how it works; it is not an assessment of a person. At the screening cut-off the model flags roughly 366 people per 1,000 to find 63 with elevated symptoms, so five of every six flagged do not have them. It is not a test.",
   "harms": "Models reflect population averages and may be less accurate for individuals or for groups with small samples. Calibration quality varies by subgroup (see fairness section). Any individual concerned about their mental health should speak to a qualified health professional.",
   "sources": [
     "Kroenke K, Spitzer RL, Williams JB. The PHQ-9. J Gen Intern Med. 2001;16(9):606-613.",

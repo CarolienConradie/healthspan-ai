@@ -443,7 +443,7 @@ def test_screening_threshold_hits_its_target_for_both_sexes(client):
 def test_prediction_states_what_the_cut_off_costs(client):
     """The flagged/found figures must belong to the cut-off beside them.
 
-    The What-if page states what screening at this threshold would cost. Those
+    A prediction states what screening at this threshold would cost. Those
     numbers were written into the copy from the pooled model, so once the
     cut-off became sex-specific they described a different operating point than
     the threshold displayed next to them. They now travel with the response,

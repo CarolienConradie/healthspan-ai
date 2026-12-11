@@ -87,8 +87,7 @@ $(REPORTS)/eda/treatment_gap.json: $(DATA) src/analysis/treatment_gap.py
 models: $(ARTIFACTS)/metrics.json $(ARTIFACTS)/sex_models_metrics.json \
         $(ARTIFACTS)/fairness_report.csv $(ARTIFACTS)/temporal_metrics.json \
         $(EXPLAIN)/global_importance.json $(ARTIFACTS)/replicates_female.npz \
-        $(ARTIFACTS)/transport_metrics.json \
-        app/frontend/src/model/female.json
+        $(ARTIFACTS)/transport_metrics.json
 
 $(ARTIFACTS)/train_summary.json: $(DATA) $(SPLITS) src/models/train.py
 	healthspan-train
@@ -127,12 +126,6 @@ $(ARTIFACTS)/replicates_female.npz: $(ARTIFACTS)/sex_models_metrics.json \
 $(ARTIFACTS)/transport_metrics.json: $(DATA) $(FEATURES) src/models/transport.py \
                                      src/data/crosswalk.py
 	healthspan-transport
-
-# The browser-scoring weights and their parity fixtures. Committed, unlike the
-# artifacts they come from, because the frontend has to build without them.
-app/frontend/src/model/female.json: $(ARTIFACTS)/sex_models_metrics.json \
-                                    src/models/export_web.py $(FEATURES)
-	healthspan-export-web
 
 # The card reads every artifact above, so it is last and depends on all of them.
 $(REPORTS)/model_cards/model_cards.md: $(ARTIFACTS)/metrics.json \

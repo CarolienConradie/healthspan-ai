@@ -184,12 +184,12 @@ ETHICS = {
         "de-identified; no personal data is stored by this application."
     ),
     "individual_use": (
-        "The what-if page runs the model on profiles you build, but it is a "
-        "demonstration of the model's mechanism, not an assessment of a person. "
+        "The app does not score individual people. A model like this can be "
+        "run on one profile, but that only shows how it works; it is not an "
+        "assessment of a person. "
         "At the screening cut-off the model flags roughly 366 people per 1,000 "
         "to find 63 with elevated symptoms, so five of every six flagged do "
-        "not have them. It reports where a profile sits relative to survey "
-        "respondents rather than issuing a verdict, and it is not a test."
+        "not have them. It is not a test."
     ),
     "harms": (
         "Models reflect population averages and may be less accurate for "
@@ -205,7 +205,7 @@ ETHICS = {
 }
 
 
-# Illustrative profiles for the Predict page. These are *synthetic* population
+# Illustrative profiles served by /api/predict/personas. These are *synthetic* population
 # archetypes assembled from NHANES marginal distributions, not real respondents
 # and not case studies. They exist so a visitor can see an explained prediction
 # in one click instead of filling in twenty fields, and they are chosen to span

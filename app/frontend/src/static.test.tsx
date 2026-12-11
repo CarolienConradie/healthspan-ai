@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -57,7 +56,7 @@ describe("api in static mode", () => {
     const fetchMock = serveExportedFiles();
     const { api } = await load<ApiModule>("./lib/api");
     // Every reader on the client, so a new method without an export fails here.
-    const readers = Object.entries(api).filter(([name]) => name !== "predict");
+    const readers = Object.entries(api);
     expect(readers.map(([name]) => name)).toEqual([
       "dataset",
       "datasetBySex",
@@ -65,7 +64,6 @@ describe("api in static mode", () => {
       "modelMetrics",
       "fairness",
       "importance",
-      "personas",
       "findings",
       "research",
       "methodology",
@@ -79,13 +77,6 @@ describe("api in static mode", () => {
     }
   });
 
-  it("never posts to /api/predict", async () => {
-    const fetchMock = serveExportedFiles();
-    const { api } = await load<ApiModule>("./lib/api");
-    await expect(api.predict({ sex: "Female" })).rejects.toThrow(/static demo/);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it("leaves API mode as it was", async () => {
     const { dataUrl, STATIC_DATA } = await load<ApiModule>("./lib/api", false);
     expect(STATIC_DATA).toBe(false);
@@ -94,7 +85,7 @@ describe("api in static mode", () => {
 });
 
 describe("every page in static mode", () => {
-  const ROUTES = ["/", "/research", "/explorer", "/models", "/fairness", "/methods", "/predict"];
+  const ROUTES = ["/", "/research", "/explorer", "/models", "/fairness", "/methods"];
 
   it.each(ROUTES)("%s loads from the exported files alone", async (route) => {
     const fetchMock = serveExportedFiles();
@@ -110,29 +101,5 @@ describe("every page in static mode", () => {
     expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument();
     const results = await Promise.all(fetchMock.mock.results.map((r) => r.value));
     for (const result of results) expect(result.ok).toBe(true);
-  });
-});
-
-describe("What-if in static mode", () => {
-  it("scores in the browser and says what the full app adds", async () => {
-    const fetchMock = serveExportedFiles();
-    const { default: Predict } = await load<typeof import("./pages/Predict")>(
-      "./pages/Predict",
-    );
-    render(<Predict />);
-
-    // The personas come from the exported file, not the API.
-    await userEvent.click(await screen.findByRole("button", { name: /well-rested/i }));
-    await userEvent.click(screen.getByRole("button", { name: /run the model/i }));
-
-    await waitFor(() =>
-      expect(screen.getByText(/Scored in your browser/)).toBeInTheDocument(),
-    );
-    expect(screen.getByText(/static demo, which has no server/)).toBeInTheDocument();
-    expect(screen.queryByText(/did not answer/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
-      "/data/api/predict/personas.json",
-    ]);
   });
 });

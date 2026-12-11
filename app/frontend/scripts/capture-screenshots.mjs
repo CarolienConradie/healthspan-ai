@@ -22,15 +22,12 @@ const base = process.argv[2] ?? "http://localhost:5176";
 const targets = [
   { path: "/research", file: "findings.png", height: 2400 },
   { path: "/models", file: "models.png", height: 1900 },
-  // The what-if page is only worth showing with a result on screen; loading it
-  // cold captures an empty panel that says nothing about what the page does.
-  { path: "/predict", file: "predict.png", height: 1500, run: true },
 ];
 
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch();
 
-for (const { path, file, height, run } of targets) {
+for (const { path, file, height } of targets) {
   const page = await browser.newPage({
     viewport: { width: 1440, height },
     deviceScaleFactor: 2,
@@ -39,12 +36,6 @@ for (const { path, file, height, run } of targets) {
     locale: "en-US",
   });
   await page.goto(`${base}${path}`, { waitUntil: "networkidle" });
-
-  if (run) {
-    await page.getByRole("button", { name: /short sleeper/i }).click();
-    await page.getByRole("button", { name: /run the model/i }).click();
-    await page.getByText(/where this profile sits/i).waitFor();
-  }
 
   // Data arrives asynchronously; give the charts a beat to draw.
   await page.waitForTimeout(1200);

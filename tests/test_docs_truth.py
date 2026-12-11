@@ -409,7 +409,7 @@ def test_the_naive_drop_is_quoted_as_the_thing_being_avoided():
 DEMO = (REPO_ROOT / "docs" / "demo.md").read_text()
 
 
-@pytest.mark.parametrize("claim", ["1.1e-16", "5.3%", "8.4% to 12.2%", "0.097 AUC"])
+@pytest.mark.parametrize("claim", ["5.3%", "8.4% to 12.2%", "0.097 AUC"])
 def test_demo_script_quotes_live_numbers(claim):
     """The demo is read aloud to a reviewer; a stale number there is the worst
     place to have one."""

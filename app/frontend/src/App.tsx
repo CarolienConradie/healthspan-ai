@@ -6,10 +6,9 @@ import Fairness from "./pages/Fairness";
 import Home from "./pages/Home";
 import Methods from "./pages/Methods";
 import Models from "./pages/Models";
-import Predict from "./pages/Predict";
 import Research from "./pages/Research";
 
-// Six destinations, ordered as a reader moves through the work: the answer
+// Five destinations, ordered as a reader moves through the work: the answer
 // first, then the evidence, then how it was produced. Nine items previously
 // included two pairs that overlapped (Explorer/Data, Methodology/Ethics) and
 // buried the findings in sixth place.
@@ -18,7 +17,6 @@ const LINKS = [
   { to: "/research", label: "Findings" },
   { to: "/explorer", label: "Explore data" },
   { to: "/models", label: "Models" },
-  { to: "/predict", label: "What-if" },
   { to: "/methods", label: "Methods" },
 ];
 
@@ -37,7 +35,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/research": "Findings",
   "/explorer": "Explore the data",
   "/models": "Models",
-  "/predict": "What-if tool",
   "/methods": "Methods",
   "/fairness": "Fairness",
 };
@@ -87,8 +84,8 @@ function Logo() {
 export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
-      {/* The nav repeats on every page and runs to 45 focusable elements on
-          the What-if form, so a keyboard user needs a way past it. */}
+      {/* The nav repeats on every page, so a keyboard user needs a way past
+          it. */}
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -141,7 +138,6 @@ export default function App() {
           <Route path="/research" element={<Research />} />
           <Route path="/explorer" element={<Explorer />} />
           <Route path="/models" element={<Models />} />
-          <Route path="/predict" element={<Predict />} />
           <Route path="/methods" element={<Methods />} />
 
           {/* Fairness is subgroup model performance; it is reached from the
@@ -152,6 +148,9 @@ export default function App() {
           <Route path="/methodology" element={<Navigate to="/methods" replace />} />
           <Route path="/ethics" element={<Navigate to="/methods" replace />} />
           <Route path="/data" element={<Navigate to="/methods" replace />} />
+          {/* The What-if page was removed. Links to it, in old screenshots or
+              bookmarks, land on the Models page instead of a 404. */}
+          <Route path="/predict" element={<Navigate to="/models" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

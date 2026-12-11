@@ -13,21 +13,16 @@ cd app/frontend && npm run dev                    # http://localhost:5176
 
 ---
 
-## 0:00–0:15 · The thing it ships, with its uncertainty
+## 0:00–0:15 · What the model serves, with its uncertainty
 
-Open **What-if**. Pick *Short sleeper under strain*, hit **Run the model**.
+Open the API's own page, <http://localhost:8001/docs>, and run `POST /api/predict`
+with the *Short sleeper under strain* profile from `GET /api/predict/personas`.
 
 > "It returns 50.8% — and a range, 35.2 to 66.3. That's not an error bar on the
 > person, it's design-based: how much the estimate moves if the survey had
 > sampled different communities. It comes from refitting the model on 200
 > Rao–Wu replicate samples of the survey's own sampling units. Note how wide it
 > is out here — the model is least sure exactly where it is most alarming."
-
-Then, the hook: **stop the API** (Ctrl-C) and run the model again.
-
-> "Still instant. The model is 19 KB of JSON in the browser, and it agrees with
-> scikit-learn to 1.1e-16 across 460 test profiles. The page says exactly what
-> it lost — the explanation and the interval — rather than pretending."
 
 ## 0:15–0:35 · The uncomfortable finding
 
@@ -85,7 +80,6 @@ make -n all        # the pipeline as a DAG, not fifteen commands in README order
   interval and put the served estimate outside its own bounds.
 - `tests/test_calibration_metrics.py::test_brier_tracks_prevalence_where_oe_does_not`
   — the finding, as an executable test.
-- `app/frontend/src/lib/score.parity.test.ts` — the 1.1e-16 claim.
 
 ## Questions worth being ready for
 
@@ -96,7 +90,3 @@ pair is distinguishable by DeLong. The threshold matters far more than the model
 **"Isn't 0.81 AUC weak?"** For self-reported cross-sectional survey data, yes,
 and the Optuna search moving CV AUC by ≤0.007 is the evidence that it's the data
 and not the capacity. The honest deployment number is the temporal one, 0.79.
-
-**"Is the browser model a security risk?"** It's a published linear model on
-public data — the coefficients are in the model card already. No user input
-leaves the browser on that path.

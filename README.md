@@ -32,7 +32,7 @@ diagnosis.**
 
 ## Highlights
 
-Four things here that most portfolio ML projects do not do. Every number below
+Three things here that most portfolio ML projects do not do. Every number below
 is read from a committed artifact by `tests/test_docs_truth.py`, which fails if
 the prose and the pipeline disagree.
 
@@ -71,14 +71,6 @@ both periods separates it: **0.053 is the missing questionnaire** (0.793 →
 0.077]. So no change in discrimination is claimed. What did change is
 prevalence: **8.4% → 12.2%**.
 
-**4 · The explorer scores without the API, and that is proved rather than
-asserted.** The served model exports to 19 KB of JSON per sex, so the What-if
-page scores instantly and keeps working while a free-tier API wakes — or if it
-never does. A reimplementation can drift silently, so 460 profiles are scored
-both ways and compared: **max disagreement 1.1e-16**, machine epsilon. Flipping
-the sigmoid sign, ignoring `drop="if_binary"` or imputing with the mean instead
-of the median each fail the build; all three were applied to confirm it.
-
 ## What this project demonstrates
 
 | | |
@@ -92,19 +84,18 @@ of the median each fail the build; all three were applied to confirm it.
 | **Decision science** | Thresholds tuned on out-of-fold predictions for a stated screening objective, not left at 0.5 |
 | **Explainability** | SHAP global importance plus per-prediction local attributions served through the API |
 | **Fairness** | Subgroup performance across 34 strata, measured **at the cut-off the model actually ships** — which exposed a 0.46 sensitivity gap by income that threshold-free metrics had hidden, and showed the previously published calibration gradient to be largely a Brier artifact |
-| **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, a hashed `make` DAG that rebuilds only what an edit invalidated, and a browser-side port of the served model proved equal to scikit-learn to 1e-16 |
+| **Engineering** | Typed FastAPI + React app, Docker image, CI with lint/coverage/pipeline smoke tests, and a hashed `make` DAG that rebuilds only what an edit invalidated |
 
 <p align="center">
   <img src="docs/images/findings.png" alt="Findings page: forest plot of adjusted odds ratios by sex, prevalence curves for sleep and income, and the threshold comparison" width="88%">
 </p>
 
 <p align="center">
-  <img src="docs/images/models.png" alt="Models page: ROC-AUC with bootstrap intervals, DeLong comparisons, and sensitivity at the default versus tuned threshold" width="44%">
-  <img src="docs/images/predict.png" alt="Predict page: an explained individual prediction with SHAP contributions" width="44%">
+  <img src="docs/images/models.png" alt="Models page: ROC-AUC with bootstrap intervals, DeLong comparisons, and sensitivity at the default versus tuned threshold" width="88%">
 </p>
 
 <p align="center">
-  <em>Findings, model comparison and an explained prediction. Regenerate with
+  <em>Findings and model comparison. Regenerate with
   <code>npm run screenshots</code>.</em>
 </p>
 
@@ -268,7 +259,6 @@ healthspan-fairness    # subgroup performance
 healthspan-temporal    # train 2005-2016, test on the unseen 2017-2020 wave
 healthspan-intervals   # Rao-Wu replicate refits behind the prediction interval
 healthspan-transport   # 2021-23 transport: feature loss vs period change
-healthspan-export-web  # model weights + parity fixtures for browser scoring
 healthspan-model-card  # regenerate the model card from the artifacts
 ```
 
@@ -337,8 +327,8 @@ ensembles are excluded from the image via `.dockerignore`.
 - Backend: `docker build -t healthspan-api .` then any container host; a Render
   blueprint is included (`render.yaml`).
 - Frontend: Vercel (`app/frontend/vercel.json`), as a **static demo with no API**
-  (`npm run build:static`). Every page except What-if only reads, so
-  `make static-data` asks the live API for each of its 12 read responses and writes
+  (`npm run build:static`). Every page only reads, so
+  `make static-data` asks the live API for each of its 11 read responses and writes
   them to `app/frontend/public/data/` (~150 KB, ~38 KB gzipped); the static build
   reads those files instead of `/api/...`. They are committed because Vercel has no
   data to regenerate them from. CI runs `python -m app.backend.static_export
@@ -350,29 +340,14 @@ ensembles are excluded from the image via `.dockerignore`.
 - CI: GitHub Actions — `ruff` + `pytest` with a 45% coverage floor, Vitest + the
   frontend build, a Docker image that must boot and serve, and a check that the build
   context ships every file the API reads.
-- **The explorer scores profiles without the API.** The deployed estimator is
-  two calibrated logistic regressions, and the arithmetic behind a prediction is
-  a standardise, a one-hot, a dot product and a sigmoid — so the weights are
-  exported to 19 KB of JSON per sex (`healthspan-export-web`) and the What-if
-  page scores locally and instantly. On a free host that sleeps, the number
-  appears immediately while the API wakes; if it never wakes, the page keeps the
-  number and says plainly that the SHAP explanation, percentile and interval are
-  unavailable. The API remains the reference implementation.
-
-  This is a reimplementation, so it is tested as one: `healthspan-export-web`
-  writes 400 held-out profiles and 60 whole profiles with the probabilities
-  scikit-learn gives them, and the frontend suite re-scores every one in
-  TypeScript. Max disagreement **1.1e-16** — machine epsilon. Flipping the
-  sigmoid sign, dropping the `if_binary` one-hot rule or imputing with the mean
-  instead of the median all fail the build.
 - Hosting: the static demo is live at
   [healthspan-ai-demo.vercel.app](https://healthspan-ai-demo.vercel.app) (Vercel
   project `healthspan-ai-demo`, built from `app/frontend` with `npm run build:static`).
-  It carries the model and the exported responses, so it needs no API. The API
+  It carries the exported responses, so it needs no API. The API
   itself is not hosted yet: the image and Render blueprint are ready, but no
-  service exists. What only the API can give is the What-if page's SHAP
-  explanation, population percentile, screening cut-off and design-based
-  interval; the static demo shows the browser-scored probability and says so.
+  service exists. The API also scores a single profile (`POST /api/predict`),
+  with a SHAP explanation, population percentile, screening cut-off and
+  design-based interval; the web app has no page for it, on purpose.
 
 `GET /api/ready` reports which artifacts are present, so a deployment missing its
 models returns an actionable 503 rather than a stack trace.

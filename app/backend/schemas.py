@@ -164,8 +164,8 @@ class PredictResponse(BaseModel):
     percentile: float
     population_median: float
     screening_threshold: float
-    # The cut-off's cost, from the same sex-specific artifact that set it. The
-    # What-if page states what flagging at this threshold would cost; those
+    # The cut-off's cost, from the same sex-specific artifact that set it. A
+    # prediction states what flagging at this threshold would cost; those
     # numbers were hard-coded from the pooled model and silently stopped
     # matching the threshold beside them once the cut-off became per-sex.
     flagged_per_1000: float
